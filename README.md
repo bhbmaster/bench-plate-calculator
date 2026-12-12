@@ -3,7 +3,7 @@
 Use the **single-file app** or **Python terminal calculator** to explore a barbell rack or adjustable dumbbells. Mix [lb and kg plates](#mixed-unit-racks) on one bar or look up [dumbbell settings](#adjustable-dumbbells) for one hand and a matched pair. Barbell totals include the empty bar. The example rack makes 104 weights from 45 to 560 lb, with 576 balanced setups.
 
 - **Live app** - [All Combos](https://platewise.energetickangaroo16.chatgpt.site/#combos) shows every reachable barbell weight without a goal. Try [Dumbbells](https://platewise.energetickangaroo16.chatgpt.site/#dumbbells), [Spinlock](https://platewise.energetickangaroo16.chatgpt.site/#spinlock), [Warm-up](https://platewise.energetickangaroo16.chatgpt.site/#warmup) or [Energy in dark mode](https://platewise.energetickangaroo16.chatgpt.site/?theme=dark#energy).
-- **Browser** - [Download index.html](https://raw.githubusercontent.com/bhbmaster/bench-plate-calculator/main/index.html) and open the saved file in a modern browser. If the link displays code, use Save As or the download button on [the file page](index.html). Calculations, charts and interactive diagrams work offline. External product photos and source links require an internet connection.
+- **Browser** - [Download index.html](https://raw.githubusercontent.com/bhbmaster/bench-plate-calculator/main/index.html) and open the saved file in a modern browser. If the link displays code, use Save As or the download button on [the file page](index.html). Calculations, charts, interactive diagrams and selector dumbbell photos work offline. Spinlock photos and source links require an internet connection.
 - **Terminal** - See [CLI quick start](#cli-quick-start) for calculations, JSON, CSV and graphs.
 
 ![A setup card exported from the app for 300 lb, with two 45s, a 35 and a 2.5 on each side](examples/300-lb.svg)
@@ -47,6 +47,8 @@ Open **Energy settings** from Calculator, Energy or Dumbbells. Save the starting
 | Measured rise in inches | Replaces the height estimate for that exercise only. Measure the vertical change in the weight's height between the bottom and top of one rep. |
 
 For example, set your height once, then enter the actual rise for bench press. Squat and curl still use their own [estimated rises](#vertical-rise-by-exercise).
+
+Barbell and dumbbell bench presses share one saved rise. When opening an older profile, Platewise first looks for a measurement for your last selected barbell bench angle, then the original bench measurement, then any other saved bench rise. If you saved several measurements, your backup retains them.
 
 The profile displays approximate shoulder-to-wrist and hip-to-ankle distances using [human segment proportions, Table 6-1](https://doras.dcu.ie/19487/1/Shaw_Voon_Wong_20130725140222.pdf#page=305). These are rough estimates. The height-based rise uses the separate example values below.
 
@@ -180,6 +182,8 @@ Choose [Dumbbells](https://platewise.energetickangaroo16.chatgpt.site/#dumbbells
 | [PowerBlock EXP 90, Elite EXP weight chart](https://powerblock.com/pages/elite-exp-weight-range-guide/) | `powerblock` | 5-90 lb at Stage 3 | 27 | 180 lb |
 | [SMRTFT NUOBELL 80](https://smrtft.com/products/nuobell-80lb-tactical) | `nuobell80` | 5-80 lb by 5 lb | 16 | 160 lb |
 | [NUOBELL 232](https://global.nuoathletics.com/products/nuobell-232) | `nuobell32` | 2-32 kg by 2 kg | 16 | 64 kg |
+
+Choose **View photo** to enlarge the selected model. The app includes product photos from [PowerBlock (Elite EXP 90)](https://powerblock.com/products/elite-exp-adjustable-dumbbells), [SMRTFT (NUOBELL 80 lb)](https://smrtft.com/products/nuobell-80lb-matt-black) and [NUO Athletics (NUOBELL 32 kg)](https://global.nuoathletics.com/products/nuobell-232).
 
 ```bash
 # PowerBlock defaults to Stage 3. Select an earlier expansion as needed.
@@ -333,9 +337,7 @@ Use a measured rise for the best estimate. If you leave it blank, Platewise star
 
 | Exercise | CLI `--exercise` | Reference rise at 70 in |
 |---|---|---:|
-| Flat bench press | `bench` (default) | 18 in |
-| Incline bench press | `incline` | 18 in |
-| Decline bench press | `decline` | 18 in |
+| Bench press | `bench` (default) | 18 in |
 | Back squat | `squat` | 22 in |
 | Deadlift | `deadlift` | 22 in |
 | EZ-bar curl | `curl` | 16 in |
@@ -346,7 +348,7 @@ Use a measured rise for the best estimate. If you leave it blank, Platewise star
 | Hip thrust | `hip` | 12 in |
 | Custom lift | `custom` | 18 in |
 
-**Flat, incline and decline bench** are separate options in Energy. Each can have its own measured rise. The bench angle alone does not give the bar's vertical displacement. If the same load rises the same vertical distance, the calculated work per rep is the same for all three.
+**Bench press** uses one calculation for every bench angle. Raising the same load the same vertical distance gives the same upward work per rep. The angle can [change which muscles work hardest](https://pubmed.ncbi.nlm.nih.gov/36026487/), and calories burned can vary. If your range of motion changes, enter your measured vertical rise.
 
 ```bash
 # At 72 inches tall, the example squat rise is about 22.63 inches.
@@ -358,9 +360,8 @@ python3 bench_plates.py --work 50 --exercise curl --height-cm 180 --reps 10
 # A measured 15.5-inch rise takes precedence over the height estimate.
 python3 bench_plates.py --work 50 --exercise curl --height-cm 180 --travel 15.5 --reps 10
 
-# Compare your own measured rises on incline and decline bench.
-python3 bench_plates.py --work 125 --exercise incline --travel 17.5
-python3 bench_plates.py --work 125 --exercise decline --travel 16
+# Use a measured bench press rise of 17.5 inches.
+python3 bench_plates.py --work 125 --exercise bench --travel 17.5
 ```
 
 Use either `--height-in` (24-120 inches) or `--height-cm` (60.96-304.8 cm), or omit both for the 70-inch reference height. `--travel` is always in inches, must be positive and can be up to 200 inches.

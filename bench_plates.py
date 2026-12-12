@@ -217,7 +217,7 @@ def lifting_work(weight, travel, reps, sets, unit):
 
 # Illustrative vertical rises in inches for a 70 in lifter. A measured
 # height difference of the bar takes precedence over this rough model.
-BASE_RISE = {"bench": 18, "incline": 18, "decline": 18, "squat": 22, "deadlift": 22,
+BASE_RISE = {"bench": 18, "squat": 22, "deadlift": 22,
              "curl": 16, "press": 22, "row": 14, "trap": 20, "front": 22, "hip": 12, "custom": 18}
 
 
@@ -296,8 +296,12 @@ def print_work(report, args):
     work, unit = report["work"], args.unit
     print("Positive work on the load during the upward movement (joules).")
     exercise = args.exercise or "bench"
+    if exercise == "bench":
+        print("Bench angle can change which muscles work hardest. "
+              "The same load and vertical rise give the same upward work per rep.")
     if args.travel is None:
-        print(f"Rough {exercise} estimate using a height of {height_inches(args):g} in. "
+        label = "bench press" if exercise == "bench" else exercise
+        print(f"Rough {label} estimate using a height of {height_inches(args):g} in. "
               "Use --travel for your measured vertical rise.")
     print(f"{work['sets']} sets x {work['reps']} reps, {work['travel_in']:.12g} in of vertical travel per rep.")
     for key in ("work", "comparison"):
@@ -963,7 +967,7 @@ https://github.com/bhbmaster/bench-plate-calculator
     combos.add_argument("--all", action="store_true", help="List all setups or all tied minimum sets.")
     work = parser.add_argument_group("Work on the load (--work)")
     work.add_argument("--exercise", choices=BASE_RISE, metavar="LIFT",
-                      help=f"Rough travel estimate (default bench). Options: {', '.join(BASE_RISE)}.")
+                      help=f"Estimate vertical rise for a lift (default bench press). Choose from {', '.join(BASE_RISE)}.")
     height = work.add_mutually_exclusive_group()
     height.add_argument("--height-in", type=float, metavar="IN",
                         help="Height in inches for the travel estimate (24-120, default 70).")

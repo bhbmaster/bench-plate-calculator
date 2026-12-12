@@ -127,8 +127,9 @@ test('minimum top-ups agree with exhaustive small-rack search',()=>{
 
 // Run the actual page templates, events and exports against a minimal DOM adapter.
 // This is a logic/markup check, not a browser layout or screenshot test.
-function ui(hash="",search=""){
+function ui(hash="",search="",priorData=null){
   const elements=new Map(),listeners={},saved=new Map();
+  if(priorData) saved.set('platewise-v1',JSON.stringify(priorData));
   const get=id=>{
     if(!elements.has(id)) elements.set(id,{id,style:{},clientWidth:800,dataset:{},
       scrollIntoView(){},focus(){},setAttribute(k,v){this[k]=v},querySelector(){return null},showModal(){this.open=true},close(){this.open=false}});
@@ -589,6 +590,30 @@ test('a metric plan keeps old pound logs intact and exports the original unit fo
   assert.match(run('result.text'),/,60,kg,3,5,/);
 });
 
+test('selector photos are embedded, distinct and enlarge the current model',()=>{
+  const {get,run,click}=ui('#dumbbells');
+  const seen=new Set();
+  for(const [model,label] of [['powerblock','PowerBlock EXP 90'],['nuobell80','NUOBELL 80 lb'],['nuobell32','NUOBELL 32 kg']]){
+    click('dbModel:'+model);
+    const html=get('content').innerHTML;
+    assert.equal((html.match(/<img src="data:image\/webp;base64,/g)||[]).length,3);
+    const photo=run('modelPhotos[dbState.model]');
+    const bytes=Buffer.from(photo.src.split(',')[1],'base64');
+    assert.equal(bytes.toString('ascii',0,4),'RIFF');
+    assert.equal(bytes.toString('ascii',8,12),'WEBP');
+    assert.equal(bytes.readUInt32LE(4)+8,bytes.length);
+    assert.ok(html.includes('data-do="dbModel:'+model+'" aria-pressed="true"><img src="'+photo.src+'"'));
+    seen.add(photo.src);
+    click('modelPhoto');
+    assert.equal(get('modal').open,true);
+    for(const value of [label,photo.src,photo.alt,photo.source])assert.ok(get('modal').innerHTML.includes(value));
+    click('close');
+  }
+  assert.equal(seen.size,3);
+  click('dbKind:spin');
+  assert.ok(!get('content').innerHTML.includes('data-do="modelPhoto"'));
+});
+
 test('PowerBlock stages, selector settings, gaps and matching pairs match the terminal',()=>{
   const app=ui('#dumbbells'),{run,click,get}=app;
   assert.equal(run('tab'),'db');
@@ -906,7 +931,7 @@ function workWithComparisons(...args){
 
 test('height estimates agree for all lifts, with measured rise taking priority',()=>{
   const {run,get}=ui('#energy'),estimate=run('estimateRise'),work=run('workReport');
-  const reference={bench:18,incline:18,decline:18,squat:22,deadlift:22,curl:16,
+  const reference={bench:18,squat:22,deadlift:22,curl:16,
     press:22,row:14,trap:20,front:22,hip:12,custom:18};
   for(const [lift,base] of Object.entries(reference)){
     assert.equal(estimate(lift),base);
@@ -985,7 +1010,7 @@ test('energy comparisons cover only attainable examples and use positive work at
   }
 });
 
-test('flat, incline and decline retain independent rises and export matching metric comparisons',()=>{
+test('bench press exports compare estimated and measured rises with the terminal',()=>{
   const {click,get,listeners,run}=ui('#energy');
   click('display:kg');
   for(const [id,value] of Object.entries({liftLb:'100',compareLb:'60'})) listeners.input({target:{id,value}});
@@ -997,14 +1022,12 @@ test('flat, incline and decline retain independent rises and export matching met
     listeners.submit({target:{id:'energyProfile'},preventDefault(){}});
     assert.equal(run('data.profile.heightIn'),72);
   }
-  profile('');
-  click('benchType:incline');profile('21.5');
-  click('benchType:decline');profile('15.25');
-  for(const [bench,rise] of [['bench',18.5143],['incline',21.5],['decline',15.25]]){
-    click('benchType:'+bench);
-    assert.equal(run('motion()'),bench);
-    const opts=['100','--unit','kg','--compare','60','--height-in','72','--exercise',bench,'--reps','6','--sets','4'];
-    if(bench!=='bench') opts.push('--travel',String(rise));
+  for(const rise of [18.5143,21.5,15.25]){
+    const measured=rise!==18.5143;
+    profile(measured?String(rise):'');
+    assert.equal(run('motion()'),'bench');
+    const opts=['100','--unit','kg','--compare','60','--height-in','72','--exercise','bench','--reps','6','--sets','4'];
+    if(measured) opts.push('--travel',String(rise));
     const expected=workWithComparisons(...opts);
     click('jsonEquivalents');
     const report=JSON.parse(run('result.text'));
@@ -1021,8 +1044,55 @@ test('flat, incline and decline retain independent rises and export matching met
   }
   profile('');
   assert.equal(run('energyData().work.travel_in'),18.5143);
-  click('benchType:incline');
-  assert.equal(run('energyData().work.travel_in'),21.5);
+});
+
+test('one bench press choice across lifts, previews, energy settings and terminal',async()=>{
+  const {click,get,run,listeners}=ui();
+  const retired=/benchType|flat bench|incline|decline/i;
+  for(const tab of ['calc','buy','warmup','plan','log','energy','db']){
+    click('tab:'+tab);
+    if(tab==='db') await listeners.change({target:{id:'dbMove',value:'bench'}});
+    const page=get('head').innerHTML+get('content').innerHTML;
+    assert.doesNotMatch(page,retired);
+    assert.equal((page.match(/<option value="bench"/g)||[]).length,1);
+    assert.equal(run('motionName(motion())'),'Bench press');
+    if(['calc','energy','db'].includes(tab)) assert.ok(page.includes(run('benchNote')));
+    click('profile');
+    assert.doesNotMatch(get('modal').innerHTML,retired);
+    assert.match(get('modal').innerHTML,/<h3>Bench press<\/h3>/);
+    click('close');
+  }
+  await listeners.change({target:{id:'dbMove',value:'curl'}});
+  assert.ok(!get('content').innerHTML.includes(run('benchNote')));
+  assert.doesNotMatch(cli(['--help']),retired);
+  for(const lift of ['incline','decline']) rejectCli('--work','125','--exercise',lift);
+});
+
+test('old bench profiles keep one shared rise, archived measurements and unrelated settings',()=>{
+  const old=ui().run('fresh()');
+  old.spec='45:4,10:2';
+  Object.assign(old.profile,{bench:'incline',dbMove:'decline',heightIn:72,reps:12,
+    rises:{bench:19,incline:21,decline:14,curl:15}});
+  const {run,click}=ui('#energy','',old);
+  assert.equal(run('canStore'),true);
+  assert.equal(run('data.spec'),old.spec);
+  assert.equal(run('energyData().work.travel_in'),21);
+  assert.equal(run('energyData().work.reps'),12);
+  click('tab:db');
+  assert.equal(run('motion()'),'bench');
+  assert.equal(run('shownWork.travel_in'),21);
+  click('backup');
+  const copy=JSON.parse(run('result.text'));
+  assert.deepEqual(copy.profile.rises,{bench:21,curl:15});
+  assert.deepEqual(copy.profile.previousBenchRises,{bench:19,incline:21,decline:14});
+  assert.ok(!('bench' in copy.profile));
+  delete copy.profile.rises.bench;
+  assert.equal(ui('#energy','',copy).run('riseFor("bench")'),18.5143);
+  for(const [rises,expected] of [[{bench:17,decline:14},17],[{decline:14},14],[{},18.5143]]){
+    old.profile.rises=rises;
+    assert.equal(ui('#energy','',old).run('riseFor("bench")'),expected);
+  }
+  assert.throws(()=>run("checkedProfile({...freshProfile(),rises:{incline:-2}})"));
 });
 
 test('dumbbell energy uses the exact per-hand or pair load across display units',async()=>{
