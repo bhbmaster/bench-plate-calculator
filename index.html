@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10262b">
 <meta name="color-scheme" content="light dark">
-<title>Platewise | Barbell calculator and training log</title>
+<title>Platewise | Barbell and dumbbell calculator</title>
 <style>
 *{box-sizing:border-box}
 :root{--bg:#f3f6f6;--ink:#10282e;--sub:#52686f;--line:#dfe7e8;--green:#00735b;--pale:#e2f8ef;--mint:#69edc0;--blue:#345bb8;--radius:18px}
@@ -363,6 +363,114 @@ nav{gap:18px}
   html[data-theme=dark] .chart text[fill="white"]{fill:var(--field);font-weight:700}
   html[data-theme=dark] .chart circle{stroke:var(--surface)}
 }
+
+nav{gap:14px}.tabs{gap:2px}.tabs button{padding-inline:7px}
+#guideText{display:grid;grid-template-columns:1fr 1fr;gap:14px 30px;max-width:none;font-size:14px}
+#guideText>span{display:block;min-width:0}
+#guideText b{color:var(--green);display:block;font-size:12px;font-weight:700;letter-spacing:.055em;text-transform:uppercase;margin-bottom:2px}
+.totals-unit{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--sub);font-weight:600}
+.totals-unit .seg button{min-width:42px;font-size:14px}
+.head .actions select{max-width:100%}
+.rackrow select{padding:6px;width:61px;font-size:16px}
+.rack-examples button{padding:7px 15px}
+.new-size button{white-space:nowrap;margin-bottom:2px}
+.new-size label:first-child{flex:1}
+.new-size select{min-width:72px}
+#rackRows .num{width:55px;font-size:16px}
+#rackRows .rackrow .plate{width:49px;padding-inline:3px}
+.hero .alt-total{text-align:center;color:#b5cbcf;font-size:14px;font-weight:600;margin-top:4px}
+.total input.long-number{font-size:42px}
+.weight-row summary{grid-template-columns:minmax(100px,1.1fr) 4fr auto 16px}
+@media(max-width:1190px){.tabs .icon{display:none}.tabs button{padding-inline:5px}}
+@media(max-width:1020px){
+ nav{height:auto;flex-wrap:wrap;padding-top:12px;gap:7px}
+ .tabs{display:grid;order:3;grid-template-columns:repeat(7,1fr);flex-basis:100%;gap:0}
+ .tabs button{height:43px;padding:2px;white-space:normal}
+}
+@media(max-width:780px){
+ .head{display:grid;grid-template-columns:auto 1fr;align-items:center}
+ .head h1{grid-row:1;grid-column:1;font-size:27px}
+ .head .actions{display:contents}
+ .head .actions .totals-unit{grid-row:1;grid-column:2;justify-self:end}
+ .head .lift-select{grid-row:2;grid-column:1/-1;display:flex;gap:8px}
+ .head .lift-select select{flex:1}
+ #guideText{display:flex;flex-direction:column;gap:4px;line-height:1.45}
+ #guideText b{display:inline;margin-right:5px;letter-spacing:0;font-size:14px;text-transform:none}
+}
+.head .lift-select{display:flex;gap:8px}
+.head .lift-select button{white-space:nowrap}
+@media(max-width:690px){
+ .tabs{grid-template-columns:repeat(12,minmax(0,1fr))}
+ .tabs button{grid-column:span 3;font-size:13px}
+ .tabs button:nth-child(n+5){grid-column:span 4}
+ .tabs button[aria-current=page]{background:#ffffff0a}
+ .warm-art strong{font-size:32px}
+}
+@media(max-width:530px){
+ .tabs button{font-size:clamp(12px,3.35vw,14px)}
+ .totals-unit>span{display:none}
+ .weight-row summary{grid-template-columns:90px minmax(0,1fr) auto 13px;font-size:13px}
+ .weight-row .best-recipe{white-space:normal;overflow-wrap:anywhere}
+ .total input.long-number{font-size:clamp(24px,7.55vw,37px)}
+ .total{gap:9px}
+ #hero .total{margin-top:15px}
+ #hero .square[data-do="liftCard"]{width:33px;height:33px}
+ #hero:has(.long-number) .herofoot b{font-size:clamp(13px,3.8vw,16px)}
+ .head h1{font-size:clamp(23px,6.4vw,29px)}
+ #rackRows .row{gap:4px}
+ #rackRows .square{width:32px}
+ #rackRows .num{width:45px}
+}
+@media(max-width:370px){
+ #rackRows .square{width:28px}
+ #rackRows .rackrow .plate{width:37px}
+ #rackRows .num{width:38px}
+ .rackrow select{width:52px;padding-inline:2px}
+ .new-size{gap:4px}
+ .new-size button{padding-inline:6px}
+ .total button{width:33px;height:33px}
+ .tabs button{font-size:11.5px}
+ .weight-row summary{grid-template-columns:78px minmax(0,1fr) auto 11px;font-size:12px}
+}
+
+
+.db-filters{display:flex;flex-wrap:wrap;align-items:end;gap:16px 28px}
+.db-filters .seg{flex-wrap:wrap}
+.db-filters .seg button{flex:1 1 auto}
+.db-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.db-guide{text-align:center;border-radius:14px;padding:15px 12px;background:var(--pale)}
+.db-guide strong{font-size:clamp(24px,4vw,36px);letter-spacing:-.04em;min-width:5.2em;color:var(--green)}
+.db-guide .row{margin:5px 0}
+.db-guide button{border-radius:50%}
+.db-chart table{table-layout:fixed}
+.db-chart :is(th,td){padding:5px 3px;text-align:center;font-size:14px}
+.db-chart :is(th,td):first-child{text-align:left;padding-left:7px}
+.db-chart th{font-size:13px;padding-block:9px}
+.db-chart .db-cell{width:100%;min-height:40px;border-radius:9px;font-size:15px;padding:5px 3px}
+.db-chart .db-cell.sel{background:var(--green);color:white}
+html[data-theme=dark] .db-chart .db-cell.sel{color:var(--on-active)}
+.db-chart .db-cell.sel:hover:not(:disabled){color:var(--ink)}
+.db-dials{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 7px;text-align:center}
+.db-strip{display:flex;gap:3px;height:32px}
+.db-strip span{flex:1;min-width:0;border-radius:3px;background:var(--green);opacity:.53}
+.db-strip .active{background:var(--blue);opacity:1}
+.db-strip .gap{opacity:1;background:transparent;border:1px dashed var(--sub)}
+@media(max-width:850px){.db-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:530px){
+ .db-filters .stack{width:100%;gap:9px}
+ .db-filters .seg:first-of-type button{padding-inline:6px}
+ .db-filters .stack:first-child .seg button:first-child{flex-basis:100%}
+ .db-chart :is(th,td){font-size:12px}
+ .db-chart .db-cell{font-size:14px}
+ .db-dials small{font-size:11px}
+}
+@media print{
+ .db-filters,.db-strip{display:none}
+ .db-grid{grid-template-columns:1fr 1fr}
+ .db-chart .db-cell{display:block!important;padding:1px;border:0;font-size:13px;min-height:0;background:none!important;color:var(--ink)!important}
+ .db-chart :is(th,td){font-size:10px}
+}
+
 </style>
 </head>
 <body>
@@ -388,7 +496,7 @@ nav{gap:18px}
 <div id="toast" role="status" hidden></div>
 <script id="engine">
 "use strict";
-// All weights are lb. Quarter pounds and half-pound pair increments are binary-exact.
+// Physical rack loads are grouped before any display conversion.
 const sum = a => a.reduce((s,n)=>s+n,0);
 const dot = (a,b) => sum(a.map((n,i)=>n*b[i]));
 const add = (a,b) => a.map((n,i)=>n+b[i]);
@@ -406,18 +514,36 @@ function number(x,min=0,max=2000,step=.25){
     (!step || Number.isInteger(+x/step)), 'Enter '+min+' to '+max+(step?' in steps of '+step:'')+'.');
   return +x;
 }
+
+// One tick is 1 / 400,000,000 kg. Quarter-unit plates and mixed sums fit
+// exactly in safe integers, so nearly equal masses cannot merge by rounding.
+const massScale={lb:181436948,kg:400000000};
+const ticks=lb=>Math.round(lb*massScale.lb);
+const asLb=(amount,unit)=>amount*massScale[unit]/massScale.lb;
+const convert=(value,from,to)=>from===to?value:value*massScale[from]/massScale[to];
 function inventory(spec){
-  const pairs=spec.split(',').map(e=>{
-    const fields=e.split(':');
-    check(fields.length===2,'Use size:count for each plate, separated by commas.');
-    return [number(fields[0],.25,500),number(fields[1],0,100,1)];
-  }).sort((a,b)=>b[0]-a[0]);
-  const sizes=pairs.map(p=>p[0]), counts=pairs.map(p=>p[1]);
-  check(new Set(sizes).size===sizes.length,'Enter each size only once.');
+  const plates=spec.split(',').map(e=>{
+    const m=e.match(/^\s*((?:\d+\.?\d*|\.\d+))\s*(kg|lb)?\s*:\s*(\d+)\s*$/i);
+    check(m,'Use size and count, for example 45lb:2,20kg:2. Untagged plates use lb.');
+    const size=number(m[1],.25,500),unit=(m[2]||'lb').toLowerCase();
+    return {size,unit,count:number(m[3],0,100,1),mass:size*massScale[unit]};
+  }).sort((a,b)=>b.mass-a.mass);
+  const sizes=plates.map(p=>p.mass/massScale.lb), counts=plates.map(p=>p.count);
+  check(new Set(sizes).size===sizes.length,'Enter each size only once per unit.');
   check(sizes.length<=14 && count(counts)<=50000 && dot(sizes,counts)<=10000,
         'Use up to 14 sizes, 10,000 lb and 50,000 setups in the browser. Reduce counts or use the CLI.');
-  return {sizes,counts};
+  return {sizes,counts,plates};
 }
+function loads(bar,rack){
+  const m=new Map(),start=ticks(bar);
+  vectors({sizes:rack.sizes.map(ticks),counts:rack.counts},(v,w)=>{
+    if(!m.has(start+w)) m.set(start+w,[]);
+    m.get(start+w).push(v);
+  });
+  return [...m.keys()].sort((a,b)=>a-b).map(w=>({total_lb:w/massScale.lb,per_side:m.get(w).sort(compare)}));
+}
+
+
 // Bit i means i half-pounds of plates can be loaded. A pair of size s shifts by 4*s.
 const pushPair=(bits,size)=>bits | (bits << BigInt(4*size));
 function vectors({sizes,counts},visit,needBits=false){
@@ -432,14 +558,7 @@ function vectors({sizes,counts},visit,needBits=false){
   }
   next(0,0,1n);
 }
-function loads(bar,rack){
-  const m=new Map();
-  vectors(rack,(v,w)=>{
-    if(!m.has(bar+w)) m.set(bar+w,[]);
-    m.get(bar+w).push(v);
-  });
-  return [...m.keys()].sort((a,b)=>a-b).map(w=>({total_lb:w,per_side:m.get(w).sort(compare)}));
-}
+
 function through(bar,bits){
   let last=bar;
   for(let b=bits>>10n;b&1n;b>>=10n) last+=5;
@@ -481,7 +600,7 @@ function report(bar,rack,goals){
 // Search by additional physical plates, counting a lone plate as half a pair already owned.
 function buyFor(bar,sizes,owned,weights){
   const offsets=weights.map(w=>2*(w-bar));
-  check(offsets.every(n=>Number.isInteger(n)&&n>=0),'Balanced loads must be the bar plus multiples of 0.5 lb. Check the start, goal and jump.');
+  check(offsets.every(n=>Number.isInteger(n)&&n>=0),'Balanced loads must be the bar plus multiples of 0.5 in the bar unit. Check the start, goal and jump.');
   const high=Math.max(...offsets);
   const mask=(1n<<BigInt(high+1))-1n;
   const required=offsets.reduce((b,n)=>b|(1n<<BigInt(n)),0n);
@@ -583,7 +702,7 @@ function workReport(total_lb,travel_in=18,reps=8,sets=3,compare=null,session=nul
   reps=number(reps,1,1000,1);sets=number(sets,1,1000,1);
   const height=travel_in*.0254;
   function lift(weight){
-    const total_lb=number(weight,.25,10500);
+    const total_lb=number(weight,.25,10500,0);
     const joules_per_rep=total_lb*.45359237*9.80665*height;
     const joules_per_set=joules_per_rep*reps;
     return {total_lb,travel_in,reps,sets,joules_per_rep,joules_per_set,
@@ -618,12 +737,47 @@ function warmupReport(bar,rack,target,available=loads(bar,rack)){
     stage(0,available[0]);
     let i=0;
     for(const pct of [40,60,80,90]){
-      while(i+1<available.length&&available[i+1].total_lb*100<=target*pct) i++;
+      while(i+1<available.length&&ticks(available[i+1].total_lb)*100<=ticks(target)*pct) i++;
       if(available[i].total_lb>warmup.at(-1).total_lb) stage(pct,available[i]);
     }
   }
   stage(100,goal);
   return {bar_lb:bar,sizes_lb:rack.sizes,counts:rack.counts,target_lb:target,warmup};
+}
+
+
+const dbModels={
+  powerblock:{name:'PowerBlock EXP 90',native:'lb',step:2.5,source:'https://powerblock.com/pages/elite-exp-weight-range-guide'},
+  nuobell80:{name:'SMRTFT NUOBELL 80',native:'lb',step:5,source:'https://smrtft.com/products/nuobell-80lb-tactical'},
+  nuobell32:{name:'NUOBELL 232',native:'kg',step:2,source:'https://global.nuoathletics.com/products/nuobell-232'}
+};
+function dbConvert(weight,from,to){
+  const n=from===to?weight:to==='kg'?weight*.45359237:weight/.45359237;
+  return Math.round(n*100)/100;
+}
+function dumbbellReport(model='powerblock',stage=null,unit='lb'){
+  check(Object.hasOwn(dbModels,model),'Choose a dumbbell model.');
+  check(['kg','lb'].includes(unit),'Choose lb or kg.');
+  const {name,native,step}=dbModels[model];
+  const settings=[],missing=[];
+  const convert=w=>dbConvert(w,native,unit);
+  function add(selector,w,blocks=null,adders=null){
+    settings.push({selector,blocks,adders,per_hand:convert(w),pair:convert(2*w)});
+  }
+  if(model==='powerblock'){
+    stage??=3;
+    check([1,2,3].includes(stage),'PowerBlock stages are 1, 2 or 3.');
+    const last=[0,4,6,8][stage];
+    for(let blocks=0;blocks<=last;blocks++){
+      const base=5+10*blocks;
+      for(let n=0;n<=2;n++) add(blocks?'Block '+blocks:'Handle',base+step*n,blocks,n);
+      if(blocks<last) missing.push(convert(base+3*step));
+    }
+  }else{
+    check(stage===null,'Only PowerBlock has stages.');
+    for(let i=1;i<=16;i++) add(`${i*step} ${native}`,i*step);
+  }
+  return {model,name,stage,unit,native_unit:native,settings,missing};
 }
 
 </script>
@@ -633,6 +787,7 @@ function warmupReport(bar,rack,target,available=loads(bar,rack)){
 const $=id=>document.getElementById(id);
 const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+ db:'M2 8h3v8H2zM5 5h3v14H5zM8 11h8v2H8zM16 5h3v14h-3zM19 8h3v8h-3z',
  sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 0-10 0 5 5 0 1 0 10 0',
  moon:'M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z',
  warmup:'M3 20h6v-6h6V8h6M3 10l7-7M4 3h6v6',
@@ -669,17 +824,18 @@ const exercises={
  trap:['Trap bar deadlift',60,150,240,5],front:['Front squat',45,95,155,5],
  hip:['Hip thrust',45,135,225,5],custom:['Custom lift',45,45,95,5]
 };
-const menus={calc:['Calculator','Plate calculator'],buy:['All Combos','All Combos'],warmup:['Warm-up','Warm-up'],energy:['Energy','Lift energy'],plan:['Training plan','Training plan'],log:['Workout log','Workout log']};
+const menus={calc:['Calculator','Plate calculator'],buy:['All Combos','All Combos'],db:['Dumbbells','Dumbbells'],warmup:['Warm-up','Warm-up'],energy:['Energy','Lift energy'],plan:['Training plan','Training plan'],log:['Workout log','Workout log']};
 const storageKey='platewise-v1';
 function defaults(k){
   const [,bar,start,goal,jump]=exercises[k];
-  return {bar,start,goal,jump,date:today(),days:[1,4],ready:4,sets:3,reps:k==='curl'?10:5};
+  return {bar,barUnit:'lb',start,goal,jump,date:today(),days:[1,4],ready:4,sets:3,reps:k==='curl'?10:5};
 }
 function fresh(){
-  return {version:1,spec:defaultSpec,exercise:'bench',plans:{},logs:{},kg:null,unit:'lb',custom:'Custom lift'};
+  return {version:1,spec:defaultSpec,displayUnit:'lb',exercise:'bench',plans:{},logs:{},kg:null,unit:'lb',custom:'Custom lift'};
 }
 function checkedPlan(p){
   for(const k of ['bar','start','goal','jump','sets','reps','ready']) check(typeof p[k]==='number','Check plan values.');
+  check([undefined,'lb','kg'].includes(p.barUnit),'Invalid bar unit.');
   number(p.bar,0,500);number(p.start);number(p.goal);number(p.jump,.5,100,.5);
   number(p.sets,1,30,1);number(p.reps,1,100,1);number(p.ready,1,20,1);
   validDay(p.date);
@@ -690,6 +846,7 @@ function checkedPlan(p){
 function validated(d){
   check(d.version===1 && Object.hasOwn(exercises,d.exercise) && typeof d.exercise==='string','Use a Platewise backup.');
   inventory(d.spec);
+  check([undefined,'lb','kg'].includes(d.displayUnit),'Invalid display unit.');
   check(['lb','kg'].includes(d.unit) && typeof d.custom==='string' && d.custom.length<=50,'Check backup settings.');
   if(d.kg!==null) number(d.kg,1,700,0);
   for(const [k,p] of Object.entries(d.plans)){
@@ -700,6 +857,7 @@ function validated(d){
     for(const e of entries){
       validDay(e.date);
       check(['skip','ready','hold'].includes(e.status) && typeof e.note==='string' && typeof e.weight==='number' && Number.isInteger(e.reps) && Number.isInteger(e.sets),'Invalid log entry.');
+      check([undefined,'lb','kg'].includes(e.weightUnit),'Invalid log unit.');
       number(e.weight);number(e.sets,0,100,1);number(e.reps,0,500,1);
     }
   }
@@ -720,16 +878,103 @@ const exercise=()=>data.exercise;
 const title=()=>exercise()==='custom'?data.custom:exercises[exercise()][0];
 const plan=()=>data.plans[exercise()]??=defaults(exercise());
 const historyForLift=()=>data.logs[exercise()]??=[];
-const current=()=>forecast(plan(),historyForLift(),today());
+const current=()=>forecast(plan(),planHistory(),today());
 let rack=inventory(data.spec),groups,tab='calc',target=225,choice=0,metric='ways',view='all',page=0,filter='',kitIndex={},useKit=false,scheduleView='steps';
 let fullRange=true,continuousMax,customGoals=[],rangeView='all',rangeNotice='';
 let curves=[],shownRows=[],purchaseInfo,training,toastTimer;
 const fmt=n=>n.toLocaleString('en-US');
-const kitText=(sizes,v)=>sizes.map((s,i)=>v[i]?`${v[i]} x ${s} lb`:'').filter(Boolean).join(', ')||'No plates';
-const recipe=(v,sizes=rack.sizes)=>sizes.map((s,i)=>v[i]?(v[i]>1?v[i]+' x ':'')+s:'').filter(Boolean).join(' + ')||'bare bar';
+
+const displayUnit=()=>data.displayUnit||'lb';
+const barUnit=()=>plan().barUnit||'lb';
+const barLb=()=>asLb(plan().bar,barUnit());
+const barMark=()=>plan().bar+' '+barUnit();
+const totalValue=lb=>ticks(lb)/massScale[displayUnit()];
+const rounded=n=>+n.toFixed(4);
+const amount=lb=>rounded(totalValue(lb));
+const weightText=lb=>amount(lb)+' '+displayUnit();
+const dualUnits=()=>displayUnit()==='kg'||barUnit()==='kg'||rack.plates.some(p=>p.unit==='kg');
+const mark=p=>p.size+p.unit;
+const plateAt=s=>rack.plates[rack.sizes.indexOf(s)];
+const plateName=s=>dualUnits()?mark(plateAt(s)):String(s);
+const sizeHeaders=()=>rack.plates.map(p=>p.size+'_'+p.unit+'_count_per_side');
+const kitText=(sizes,v)=>sizes.map((s,i)=>v[i]?`${v[i]} x ${plateAt(s).size} ${plateAt(s).unit}`:'').filter(Boolean).join(', ')||'No plates';
+const recipe=(v,sizes=rack.sizes)=>sizes.map((s,i)=>v[i]?(v[i]>1?v[i]+' x ':'')+plateName(s):'').filter(Boolean).join(' + ')||'bare bar';
 const plateColors={45:'#3263c8',35:'#b24341',25:'#087b68',10:'#bd651b',5:'#7354ad',2.5:'#526b80',1.25:'#a23a77'};
-const color=s=>plateColors[s]||['#325d90','#187459','#9d4782','#93482b'][s*4%4];
-const chips=(v,sizes=rack.sizes)=>`<span class="chips">${sizes.map((s,i)=>!v[i]?'':`<span class="plate" style="--c:${color(s)}">${s}${v[i]>1?`<span class="multi">x ${v[i]}</span>`:''}</span>`).join('')||'Bare bar'}</span>`;
+const metricColors={25:'#b24341',20:'#3263c8',15:'#a76110',10:'#087b68',5:'#7354ad',2.5:'#526b80',1.25:'#a23a77'};
+const color=s=>plateColors[s]||metricColors[rounded(s*.45359237)]||['#325d90','#187459','#9d4782','#93482b'][Math.round(s*4)%4];
+const chips=(v,sizes=rack.sizes)=>`<span class="chips">${sizes.map((s,i)=>!v[i]?'':`<span class="plate" style="--c:${color(s)}">${plateName(s)}${v[i]>1?`<span class="multi">x ${v[i]}</span>`:''}</span>`).join('')||'Bare bar'}</span>`;
+const stepSize=()=>displayUnit()==='kg'?2.5:5;
+const stepText=()=>stepSize()+' '+displayUnit();
+const rangeMass=n=>(ticks(barLb())+n*stepSize()*massScale[displayUnit()])/massScale.lb;
+const rangeIndex=w=>(ticks(w)-ticks(barLb()))/(stepSize()*massScale[displayUnit()]);
+function resetRange(){
+  const available=new Set(groups.map(g=>ticks(g.total_lb)));
+  let i=0;
+  while(available.has(ticks(rangeMass(i+1)))) i++;
+  continuousMax=rangeMass(i);
+  fullRange=true;customGoals=[];rangeNotice='';kitIndex={};
+}
+// A nonzero half-kg multiple cannot equal a half-lb multiple within this
+// rack's size limit. Only same-unit pairs can cover an exact step from the bar.
+function stepRack(unit,factor=1){
+  const indices=rack.plates.map((p,i)=>p.unit===unit?i:-1).filter(i=>i>=0);
+  const sizes=indices.map(i=>rack.plates[i].size*factor);
+  const counts=indices.map(i=>rack.counts[i]);
+  function expand(v){
+    const result=zero(rack.sizes);
+    indices.forEach((i,j)=>result[i]=v[j]);
+    return result;
+  }
+  return {sizes,counts,expand};
+}
+function coverageFor(goals){
+  const {sizes,counts,expand}=stepRack(displayUnit(),5/stepSize());
+  const result=purchases(0,{sizes,counts},goals.map(g=>rangeIndex(g)*5));
+  const plans=result.plans.map(p=>({goal_lb:rangeMass(p.goal_lb/5),
+    kits:p.kits.map(k=>({counts:expand(k.counts),through_lb:rangeMass(k.through_lb/5)}))}));
+  return {plans,series:result.series.map(([w,n])=>[rangeMass(w/5),n])};
+}
+function kitSteps(goal,counts){
+  const steps=[];
+  // Reuse the exact sorted setups, restricted to the selected purchase.
+  const byWeight=new Map(groups.map(g=>[g.total_lb,g]));
+  for(let i=0;i<=rangeIndex(goal);i++){
+    const w=rangeMass(i);
+    steps.push([w,byWeight.get(w).per_side.find(v=>v.every((n,j)=>2*n<=counts[j]))]);
+  }
+  return steps;
+}
+function rackJSON(){
+  if(!dualUnits()) return {bar_lb:plan().bar,sizes_lb:rack.sizes,counts:rack.counts};
+  return {unit:displayUnit(),bar:plan().bar+barUnit(),sizes:rack.plates.map(mark),counts:rack.counts};
+}
+function loadJSON(selected){
+  return {...rackJSON(),loads:dualUnits()?selected.map(g=>({total:totalValue(g.total_lb),per_side:g.per_side})):selected};
+}
+function purchaseJSON(){
+  const {plans}=purchaseInfo;
+  return {...rackJSON(),plans:dualUnits()?plans.map(p=>({goal:totalValue(p.goal_lb),
+    kits:p.kits.map(k=>({counts:k.counts,through:totalValue(k.through_lb)}))})):plans};
+}
+function warmupJSON(){
+  const r=warmupData();
+  if(!dualUnits()) return r;
+  return {...rackJSON(),target:totalValue(target),warmup:r.warmup.map(s=>({
+    percent:s.percent,total:totalValue(s.total_lb),per_side:s.per_side,
+    remove:s.remove_lb.map(plateName),add:s.add_lb.map(plateName)}))};
+}
+const toLogUnit=e=>convert(e.weight,e.weightUnit||'lb',barUnit());
+const planHistory=()=>historyForLift().map(e=>({...e,weight:toLogUnit(e)}));
+function setDisplay(unit){
+  if(unit===displayUnit()) return;
+  const oldLimit=!fullRange&&rangeView==='all'?customGoals.at(-1):null;
+  data.displayUnit=unit;
+  resetRange();filter='';page=0;
+  if(oldLimit!=null){fullRange=false;customGoals=[oldLimit]}
+  save();render();
+}
+
+
 function toast(s){
   clearTimeout(toastTimer);$('toast').textContent=s;$('toast').hidden=false;
   toastTimer=setTimeout(()=>$('toast').hidden=true,3400);
@@ -760,29 +1005,26 @@ function json(name,obj){download(name+'.json',JSON.stringify(obj,null,2),'applic
 function resetLift(){
   warmStage=0;energyInputs=null;
   const p=plan();
-  groups=loads(p.bar,rack);
+  groups=loads(barLb(),rack);
   const closest=w=>groups.reduce((best,g)=>Math.abs(g.total_lb-w)<Math.abs(best-w)?g.total_lb:best,groups[0].total_lb);
-  target=closest(p.goal);
+  target=closest(asLb(p.goal,barUnit()));
   choice=0;page=0;filter='';kitIndex={};useKit=false;
-  let through=p.bar;
-  const available=new Set(groups.map(g=>g.total_lb));
-  while(available.has(through+5)) through+=5;
-  continuousMax=through;
-  fullRange=true;customGoals=[];rangeNotice='';
+  resetRange();
 }
 function toggleFullRange(checked){
   fullRange=checked;
   rangeNotice='';kitIndex={};
   if(!fullRange&&!customGoals.length){
     const p=plan();
-    const examples=[p.goal,p.goal+75].map(w=>Math.min(continuousMax,p.bar+Math.floor((w-p.bar)/5)*5));
+    const first=Math.max(0,Math.floor(rangeIndex(asLb(p.goal,barUnit()))));
+    const examples=[first,first+15].map(n=>Math.min(continuousMax,rangeMass(n)));
     customGoals=rangeView==='minimum'?[...new Set(examples)]:[groups.at(-1).total_lb];
   }
   render();
   $('fullRange').focus({preventScroll:true});
 }
 let artId=0;
-function barArt(v,bar=plan().bar){
+function barArt(v,bar=barLb()){
   const id='a'+(++artId);
   const sizes=rack.sizes.flatMap((s,i)=>Array(v[i]).fill(s));
   const factor=Math.min(1,144/Math.max(1,sum(sizes.map(s=>plateW(s)+3))));
@@ -809,10 +1051,10 @@ function barArt(v,bar=plan().bar){
       <rect width="${w}" height="${h}" rx="${Math.min(w/3,7)}" fill="${fill('gloss')}"/>
       <rect width="${w}" height="${h}" rx="${Math.min(w/3,7)}" fill="${fill('rim')}"/>
       ${w>8?`<path d="M${w*.19} 5v${h-10}M${w*.81} 5v${h-10}" stroke="#fff" opacity=".13"/>`:''}
-      ${w>13?`<text x="0" y="0" transform="translate(${w/2},${h/2}) scale(${sign},1)" fill="#fff" text-anchor="middle" dominant-baseline="central" font-size="${Math.min(16,w/(String(s).length*.65+.5))}" font-weight="700">${s}</text>`:''}</g>`).join('')}
+      ${w>13?`<text x="0" y="0" transform="translate(${w/2},${h/2}) scale(${sign},1)" fill="#fff" text-anchor="middle" dominant-baseline="central" font-size="${Math.min(16,w/(plateName(s).length*.62+.35))}" font-weight="700">${plateName(s)}</text>`:''}</g>`).join('')}
     </g>`;
   };
-  return `<svg class="loadArt" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${bar} lb bar with ${recipe(v)} per side" viewBox="0 0 660 165">
+  return `<svg class="loadArt" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${barMark()} bar with ${recipe(v)} per side" viewBox="0 0 660 165">
     <defs>${grad('steel',[[0,'#657780'],[12,'#b6cbd1'],[24,'#f7fdff'],[43,'#cbdae0'],[58,'#a3b7be'],[75,'#697f8c'],[91,'#526471'],[100,'#b6c5d1']])}
     ${grad('gloss',[[0,'#000',.45],[4,'#fff',.18],[9,'#fff',.02],[20,'#fff',.2],[42,'#fff',.01],[75,'#000',.1],[94,'#000',.32],[100,'#000',.5]])}
     ${grad('rim',[[0,'#000',.5],[7,'#fff',.19],[12,'#000',.09],[26,'#fff',.03],[72,'#111',.01],[86,'#000',.13],[92,'#fff',.16],[100,'#000',.42]],true)}
@@ -828,7 +1070,7 @@ function barArt(v,bar=plan().bar){
 
 
 function liftCard(w,v){
-  const bar=plan().bar;
+  const bar=barLb();
   const lines=[''];
   for(const part of recipe(v).split(' + ')){
     if(lines.at(-1).length+part.length>44) lines.push('');
@@ -836,15 +1078,15 @@ function liftCard(w,v){
   }
   const height=428+26*(lines.length-1);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 ${height}" width="720" height="${height}" font-family="Arial, sans-serif" text-anchor="middle">
-  <title>${w} lb / ${escapeHtml(title())} / ${recipe(v)} per side</title>
+  <title>${weightText(w)} / ${escapeHtml(title())} / ${recipe(v)} per side</title>
   <defs><radialGradient id="deck"><stop stop-color="#254951"/><stop offset="1" stop-color="#112930"/></radialGradient></defs>
   <rect width="720" height="${height}" rx="20" fill="url(#deck)"/>
   <text x="360" y="42" fill="#6aefc3" font-weight="bold" font-size="15" letter-spacing="2">PLATEWISE / ${escapeHtml(title().slice(0,30).toUpperCase())}</text>
-  <text x="360" y="105" fill="white" font-weight="bold" font-size="55">${w} lb</text>
+  <text x="360" y="105" fill="white" font-weight="bold" font-size="55">${weightText(w)}</text>
   ${barArt(v,bar).replace('<svg ', '<svg x="30" y="119" width="660" height="165" ')}
-  <text x="360" y="318" font-size="15" fill="#bbd2d5">Load on each side (lb)</text>
+  <text x="360" y="318" font-size="15" fill="#bbd2d5">Load on each side${dualUnits()?'':' (lb)'}</text>
   ${lines.map((l,i)=>`<text x="360" y="${352+26*i}" font-size="24" font-weight="bold" fill="#fff">${l}</text>`).join('')}
-  <text x="360" y="${height-30}" font-size="17" fill="#c4d9dc">${bar} lb bar  /  ${(w-bar)/2} lb per side  /  ${sum(v)*2} plates</text>
+  <text x="360" y="${height-30}" font-size="17" fill="#c4d9dc">${barMark()} bar  /  ${weightText((w-bar)/2)} per side  /  ${sum(v)*2} plates</text>
 </svg>`;
 }
 
@@ -874,7 +1116,7 @@ function drawChart(c,id,output){
   const unique=[...new Map(all.map(p=>[p[0],p])).values()].sort((a,b)=>a[0]-b[0]);
   const tickCount=Math.min(unique.length,Math.max(2,Math.floor(W/(kind==='line'?85:61))));
   const labels=Array.from({length:tickCount},(_,i)=>unique[Math.round(i*(unique.length-1)/Math.max(1,tickCount-1))]);
-  const ticks=labels.map(([x,y,tag],i)=>text(X(x),B+22,tag||x,labels.length===1?'middle':i===0?'start':i===labels.length-1?'end':'middle')).join('');
+  const axisLabels=labels.map(([x,y,tag],i)=>text(X(x),B+22,tag||(kind==='energy'?x:amount(x)),labels.length===1?'middle':i===0?'start':i===labels.length-1?'end':'middle')).join('');
   let grid=c.yUnit?text(L-9,13,c.yUnit,'end'):'';
   for(let k=0;k<=4;k++){
     const v=min+k*step;
@@ -894,17 +1136,17 @@ function drawChart(c,id,output){
   }
   let last=-Infinity;
   for(const [x,y] of points.filter(p=>selected.includes(p[0]))){
-    const tx=Math.min(width-36,Math.max(35,X(x)));
+    const half=dualUnits()?45:30, tx=Math.min(width-half-5,Math.max(half+5,X(x)));
     body+=`<path d="M${X(x)} ${Y(y)}V24" stroke="#183741" stroke-dasharray="3 3"/><circle cx="${X(x)}" cy="${Y(y)}" r="4" fill="#183741" stroke="white"/>`;
     if(tx-last>64){
-      body+=`<rect x="${tx-30}" y="1" width="60" height="22" rx="6" fill="#16343e"/>`+text(tx,16,x+' lb','middle','white');
+      body+=`<rect x="${tx-half}" y="1" width="${2*half}" height="22" rx="6" fill="#16343e"/>`+text(tx,16,weightText(x),'middle','white');
       last=tx;
     }
   }
   root.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}" ${c.action?'data-plot="true"':''}>
     <defs><linearGradient id="bar${id}" x2="0" y2="1"><stop stop-color="#008268"/><stop offset="1" stop-color="#37c79d"/></linearGradient>
     <linearGradient id="fog${id}" x2="0" y2="1"><stop stop-color="#38c799" stop-opacity=".25"/><stop offset="1" stop-color="#38c799" stop-opacity=".02"/></linearGradient></defs>
-    ${grid}${ticks}${body}</svg><div class="tip" hidden></div>`;
+    ${grid}${axisLabels}${body}</svg><div class="tip" hidden></div>`;
   if(output) return;
   const tip=root.lastElementChild;
   function at(e){
@@ -912,7 +1154,7 @@ function drawChart(c,id,output){
     const p=unique.reduce((a,b)=>Math.abs(X(a[0])-px)<Math.abs(X(b[0])-px)?a:b);
     tip.hidden=false;
     tip.textContent=kind==='energy'?`Set ${p[0]} / ${digits(points[p[0]][1])}${actual.length?' vs '+digits(actual[p[0]][1]):''} ${c.yUnit}`:
-      kind==='line'?`${p[2]} / ${p[1]} lb`:`${p[0]} lb / ${p[1]} ${label.toLowerCase()}`;
+      kind==='line'?`${p[2]} / ${p[1]} ${c.yUnit||'lb'}`:`${weightText(p[0])} / ${p[1]} ${label.toLowerCase()}`;
     tip.style.left=Math.min(width-tip.offsetWidth,Math.max(0,X(p[0])-tip.offsetWidth/2))+'px';
     tip.style.top=Math.max(0,Y(p[1])-38)+'px';
     return p[0];
@@ -937,7 +1179,7 @@ function selectedGroup(){return groups.find(g=>g.total_lb===target)}
 function selectWeight(w,i=0){
   if(!groups.some(g=>g.total_lb===w)){
     const close=groups.reduce((a,g)=>Math.abs(g.total_lb-w)<Math.abs(a-w)?g.total_lb:a,groups[0].total_lb);
-    toast(`${w} lb is unavailable. Showing the nearest load, ${close} lb.`);
+    if(amount(w)!==amount(close)) toast(`${weightText(w)} is unavailable. Showing the nearest load, ${weightText(close)}.`);
     w=close;
   }
   target=w;choice=i;warmStage=0;tab='calc';render();
@@ -946,7 +1188,7 @@ function exportsBar(){
   return `<div class="actions">${btn('csv',icon('down')+' CSV')}${btn('json','JSON')}${btn('print','Print')}</div>`;
 }
 function calcPage(){
-  const group=selectedGroup(),p=plan(),idx=groups.indexOf(group),ways=group.per_side,v=ways[choice];
+  const group=selectedGroup(),idx=groups.indexOf(group),ways=group.per_side,v=ways[choice];
   const all=count(rack.counts),max=groups.at(-1).total_lb;
   const values=groups.map(g=>[g.total_lb,metric==='ways'?g.per_side.length:2*sum(g.per_side[0])]);
   const odd=rack.counts.filter(n=>n%2).length;
@@ -955,28 +1197,29 @@ function calcPage(){
       ${ib('liftCard','down','Save setup as SVG','style="position:absolute;right:14px;top:12px;background:transparent;border-color:#ffffff35;color:#daf8ef"')}
       <div><div class="kicker">Total weight</div>
       <div class="total">${ib('lower','minus','Previous reachable weight',idx?'':'disabled')}
-       <div><input id="target" aria-label="Total weight in pounds" type="number" inputmode="decimal" step="any" value="${target}" style="width:${String(target).length+.25}ch"><span> lb</span></div>
-       ${ib('higher','plus','Next reachable weight',idx<groups.length-1?'':'disabled')}</div></div>
+       <div><input id="target" class="${String(amount(target)).length>5?'long-number':''}" aria-label="Total weight in ${displayUnit()==='kg'?'kilograms':'pounds'}" type="number" inputmode="decimal" step="any" value="${amount(target)}" style="width:${String(amount(target)).length+.35}ch"><span> ${displayUnit()}</span></div>
+       ${ib('higher','plus','Next reachable weight',idx<groups.length-1?'':'disabled')}</div>
+       ${dualUnits()?'<div class="alt-total">'+(displayUnit()==='kg'?rounded(target)+' lb':rounded(target*.45359237)+' kg')+'</div>':''}</div>
       ${barArt(v)}
-      <div class="herofoot"><div><b>${p.bar} lb</b><div class="small">Bar weight</div></div><div><b>${(target-p.bar)/2} lb</b><div class="small">Each side</div></div>
+      <div class="herofoot"><div><b>${weightText(barLb())}</b><div class="small">Bar weight</div></div><div><b>${weightText((target-barLb())/2)}</b><div class="small">Each side</div></div>
       <div><b>${2*sum(v)}</b><div class="small">Plates total</div></div></div>
     </section>
     <section class="card"><div class="split"><h2>Loading options</h2>${pill(ways.length+' setup'+(ways.length===1?'':'s'))}</div>
-    <p class="small hint">Load the plates shown on each side, in pounds.</p>
+    <p class="small hint">Load the same plates on both sides. ${dualUnits()?'Labels match your plates.':'Sizes are in lb.'}</p>
     <div class="choices" id="choices">${ways.map((a,i)=>btn('choose:'+i,
       chips(a)+(sum(a)===sum(ways[0])?`<span class="chosen">${i===choice?icon('check'):''}Fewest</span>`:`<span class="small">${2*sum(a)} plates</span>`),
       'choice'+(i===choice?' sel':''),`aria-pressed="${i===choice}" aria-label="${recipe(a)} per side, ${2*sum(a)} plates total"`)).join('')}</div>
-    <div class="actions quick-tools">${btn('tab:warmup',icon('warmup')+' Plan warm-up','ghost')}${target?btn('liftEnergy',icon('energy')+' Energy for '+target+' lb','ghost'):''}</div>
+    <div class="actions quick-tools">${btn('tab:warmup',icon('warmup')+' Plan warm-up','ghost')}${target?btn('liftEnergy',icon('energy')+' Energy for '+weightText(target),'ghost'):''}</div>
     </section></div>
     <section class="card"><div class="split charthead"><div class="row wrap"><h2>Rack overview</h2>${btn('fullReport',icon('down')+' Full report','ghost')}</div>${segment('metric',[['ways','Combinations'],['minimum','Minimum plates']],metric)}</div>
-    ${stats([[`${p.bar} - ${max} lb`,'Load range'],[fmt(groups.length),'Unique weights'],[fmt(all),'Balanced setups']])}
-    ${chart(values,metric==='ways'?'Combinations':'Minimum plates','bars',[target],'load','Total weight (lb) / Select a bar to load it')}
+    ${stats([[`${amount(barLb())} - ${weightText(max)}`,'Load range'],[fmt(groups.length),'Unique weights'],[fmt(all),'Balanced setups']])}
+    ${chart(values,metric==='ways'?'Combinations':'Minimum plates','bars',[target],'load','Total weight ('+displayUnit()+') / Select a bar to load it')}
     ${odd?note(odd+' unpaired plate(s) excluded. Only matching pairs are counted.'):''}
     </section>
     <section class="card stack" id="results">
       <div class="split wrap"><h2>All combinations</h2>${exportsBar()}</div>
       <div class="split wrap"><div class="actions">${segment('view',[['all','All'],['min','Fewest'],['art','Diagrams']],view)}
-        <input style="width:190px;font-size:16px;padding:8px 10px" type="text" placeholder="Filter, e.g. 225, 300" aria-label="Filter by weights in lb, separated by commas" id="filter" value="${escapeHtml(filter)}"></div>
+        <input style="width:190px;font-size:16px;padding:8px 10px" type="text" placeholder="Filter totals (${displayUnit()})" aria-label="Filter by weights in ${displayUnit()}, separated by commas" id="filter" value="${escapeHtml(filter)}"></div>
         <span class="small">Exports include every setup.</span></div>
       <div id="rows"></div>
     </section>`;
@@ -985,7 +1228,7 @@ function resultRows(){
   shownRows=[];
   const wanted=filter.trim().split(/[,\s]+/).filter(Boolean).map(Number);
   groups.forEach(g=>{
-    if(wanted.length&&!wanted.includes(g.total_lb)) return;
+    if(wanted.length&&!wanted.includes(amount(g.total_lb))) return;
     g.per_side.forEach((v,i)=>{
       const min=sum(v)===sum(g.per_side[0]);
       if(view!=='min'||min) shownRows.push({w:g.total_lb,v,i,min});
@@ -993,38 +1236,38 @@ function resultRows(){
   });
   const n=view==='art'?6:12;
   const rows=shownRows.slice(page*n,page*n+n);
-  let html=table(['Total','Load per side (lb)','Plates',''],rows.map(({w,v,i,min})=>
-    tr(w+' lb',`<span class="textload">${recipe(v)}</span>`,2*sum(v)+(min?' '+pill('Fewest'):''),
+  let html=table(['Total',dualUnits()?'Load per side':'Load per side (lb)','Plates',''],rows.map(({w,v,i,min})=>
+    tr(weightText(w),`<span class="textload">${recipe(v)}</span>`,2*sum(v)+(min?' '+pill('Fewest'):''),
       btn(`load:${w}:${i}`,'Load','ghost'))));
-  if(view==='art') html=`<div class="recipes">${rows.map(({w,v,i})=>`<section><div class="split"><b>${w} lb</b>${btn(`load:${w}:${i}`,'Load','rackbtn')}</div>${barArt(v)}<div class="small">Each side: ${recipe(v)}</div></section>`).join('')}</div>`;
+  if(view==='art') html=`<div class="recipes">${rows.map(({w,v,i})=>`<section><div class="split"><b>${weightText(w)}</b>${btn(`load:${w}:${i}`,'Load','rackbtn')}</div>${barArt(v)}<div class="small">Each side: ${recipe(v)}</div></section>`).join('')}</div>`;
   $('rows').innerHTML=!rows.length?note('No matching weight. Clear the filter or try a different total.'):
     html+`<div class="split noprint" style="margin-top:12px"><span class="small">${page*n+1} - ${page*n+rows.length} of ${fmt(shownRows.length)}</span><div class="row">${ib('back','prev','Previous page',page?'':'disabled')}${ib('forward','next','Next page',(page+1)*n<shownRows.length?'':'disabled')}</div></div>`;
 }
 
 function rackReport(){
-  const bar=plan().bar;
+  const bar=barLb();
   const art=groups.length<=500;
   function plot(key,label){
     const root={clientWidth:900};
     const points=groups.map(g=>[g.total_lb,key==='ways'?g.per_side.length:2*sum(g.per_side[0])]);
     drawChart({points,label,kind:'bars',selected:[],actual:[]},key,root);
-    return `<section class="card"><h2>${label}</h2><div class="chart">${root.innerHTML}</div><small>Total weight (lb)</small></section>`;
+    return `<section class="card"><h2>${label}</h2><div class="chart">${root.innerHTML}</div><small>Total weight (${displayUnit()})</small></section>`;
   }
   const cards=groups.map(g=>{
     const v=g.per_side[0],n=sum(v);
     const other=g.per_side.map(a=>`<li>${recipe(a)} <small> / ${2*sum(a)} plates${sum(a)===n?' (minimum)':''}</small></li>`).join('');
-    return `<section class="card"><div class="split"><h2>${g.total_lb} lb</h2>${pill(g.per_side.length+' ways')}</div>
+    return `<section class="card"><div class="split"><h2>${weightText(g.total_lb)}</h2>${pill(g.per_side.length+' ways')}</div>
       ${art?`<div class="recipes" style="margin:12px 0"><section>${barArt(v)}</section></div>`:''}
-      <p><b>Each side</b> (lb)</p><ol>${other}</ol></section>`;
+      <p><b>Each side</b>${dualUnits()?'':' (lb)'}</p><ol>${other}</ol></section>`;
   }).join('');
   const doc=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Platewise / ${escapeHtml(title())} report</title>
     <style>${document.querySelector('style').textContent}
       main{max-width:1000px;padding-top:24px}ol{padding-left:20px;margin-bottom:0}li{margin-bottom:6px}
       @media print{.card{padding:10px}.recipes section{padding:6px}.grid.optional{display:block;columns:2}}
-    </style></head><body><main class="stack"><div class="card"><h1>${escapeHtml(title())} / ${bar} lb bar</h1>
+    </style></head><body><main class="stack"><div class="card"><h1>${escapeHtml(title())} / ${barMark()} bar</h1>
     <p>${kitText(rack.sizes,rack.counts)}. Counts cover both sides.</p>
-    <p>${groups.length} weights from ${bar} to ${groups.at(-1).total_lb} lb. ${count(rack.counts)} balanced setups.
+    <p>${groups.length} weights from ${amount(bar)} to ${weightText(groups.at(-1).total_lb)}. ${count(rack.counts)} balanced setups.
     ${art?'Each diagram shows the first minimum setup.':'Text-only load lists for racks with over 500 weights.'}</p></div>
     ${plot('ways','Balanced combinations')}${plot('minimum','Minimum plates on both sides')}
     <div class="grid optional">${cards}</div></main></body></html>`;
@@ -1033,21 +1276,117 @@ function rackReport(){
 
 
 function exportLoads(selected=groups){
-  const rows=[['total_lb','plates_total','is_minimum','per_side_lb',...rack.sizes.map(s=>s+'_lb_count_per_side')]];
-  for(const g of selected) for(const v of g.per_side) rows.push([g.total_lb,2*sum(v),sum(v)===sum(g.per_side[0])?'True':'False',recipe(v),...v]);
+  const rows=[['total_'+displayUnit(),'plates_total','is_minimum',dualUnits()?'per_side':'per_side_lb',...sizeHeaders()]];
+  for(const g of selected) for(const v of g.per_side) rows.push([totalValue(g.total_lb),2*sum(v),sum(v)===sum(g.per_side[0])?'True':'False',recipe(v),...v]);
   csv('combinations',rows);
 }
 
 
-const guides={
-  calc:'Enter a total including the bar. Each loading option shows the plates for one side. Pick a setup to see it on the bar, or edit My rack to match your plates.',
-  buy:'Explore every weight your rack can make. Expand a weight to see all setups, or choose Minimum set to find the fewest plates for every 5 lb step.',
-  warmup:'Pick a working weight to see a sample build-up with your plates. Each row shows what to remove, then add, on each side of the bar.',
-  energy:'Enter the total weight including the bar and how far it rises in one rep. See work in joules. Add body weight and time for a separate session calorie estimate.',
-  plan:'Set a start weight, goal and lifting days. Jump is the weight to add after the chosen number of Ready sessions. Your log adjusts the dates.',
-  log:'Record weight, sets and reps for the selected exercise. Ready counts toward your next jump, Repeat restarts that count and Skipped moves the date.'
-};
-const routes={calc:'calculator',buy:'combos',warmup:'warmup',energy:'energy',plan:'plan',log:'log'};
+
+const dbState={model:'powerblock',stage:3,view:'per_hand',index:26};
+const dumbbellData=()=>dumbbellReport(dbState.model,dbState.model==='powerblock'?dbState.stage:null,displayUnit());
+function changeDumbbell(name,arg){
+  const s=dbState;
+  if(name==='dbModel') s.model=arg;
+  if(name==='dbStage') s.stage=+arg;
+  if(name==='dbView') s.view=arg;
+  const last=dumbbellData().settings.length-1;
+  if(name==='dbModel'||name==='dbStage') s.index=last;
+  if(name==='dbPick') s.index=+arg;
+  if(name==='dbStep') s.index=Math.min(last,Math.max(0,s.index+(+arg)));
+  render();
+  $('content').querySelector(`[data-do="${name}:${arg}"]`)?.focus({preventScroll:true});
+}
+function dumbbellCSV(){
+  const {model,stage,unit,settings}=dumbbellData();
+  csv('dumbbells',[['model','stage','unit','selector','blocks','adders','per_hand','pair'],
+    ...settings.map(r=>[model,stage??'',unit,r.selector,r.blocks??'',r.adders??'',r.per_hand,r.pair])]);
+}
+function dumbbellPage(){
+  const {model,name,stage,unit,native_unit,settings,missing}=dumbbellData();
+  const {index,view}=dbState,{source,step}=dbModels[model],r=settings[index];
+  const pair=view==='pair',last=settings.at(-1);
+  const current=pair?'Matching pair':'Per hand';
+  const details=stage?`${r.selector} + ${r.adders} ${r.adders===1?'adder':'adders'} per hand`:`Dial each handle to ${r.selector}`;
+  const sub=pair?`${r.per_hand} ${unit} per hand`:`${r.pair} ${unit} for a matching pair`;
+  const cell=i=>{
+    const opt=settings[i];
+    const description=stage?`${opt.selector}, ${opt.adders} adders`:`Dial ${opt.selector}`;
+    return btn('dbPick:'+i,opt[view],'db-cell'+(i===index?' sel':''),`aria-pressed="${i===index}" aria-label="${description}, ${opt[view]} ${unit}, ${current}"`);
+  };
+  const matrix=stage?
+    table(['Selector','0 adders','1 adder','2 adders'],settings.filter(s=>s.adders===0).map((s,i)=>tr(s.selector,cell(3*i),cell(3*i+1),cell(3*i+2)))):
+    `<div class="db-dials">${settings.map((s,i)=>`<div>${cell(i)}${unit===native_unit&&!pair?'':`<small>Dial ${s.selector}</small>`}</div>`).join('')}</div>`;
+  const steps=stage?settings.length+missing.length:settings.length;
+  const coverage=Array.from({length:steps},(_,i)=>`<span class="${stage&&i%4===3?'gap':i===(stage?r.blocks*4+r.adders:index)?'active':''}"></span>`).join('');
+  const unavailable=pair?missing.map((_,i)=>dbConvert(25+20*i,native_unit,unit)):missing;
+  return `<section class="card stack tight">
+    <div class="db-filters"><div class="stack tight"><h2>Dumbbell model</h2>
+      ${segment('dbModel',[['powerblock','PowerBlock EXP 90'],['nuobell80','NUOBELL 80 lb'],['nuobell32','NUOBELL 32 kg']],model)}
+    </div>
+    ${stage?`<div class="stack tight"><h3>Expansion stage</h3>${segment('dbStage',[[1,'1 / 50 lb'],[2,'2 / 70 lb'],[3,'3 / 90 lb']],stage)}</div>`:''}</div>
+    <div class="small">${stage?'This preset follows the Elite EXP weight chart. Match it to your handle.':'The dial uses the markings on your equipment.'} ${unit!==native_unit?`Results in ${unit} are rounded after conversion.`:`This model is marked in ${native_unit}.`}</div>
+  </section>
+  <div class="grid db-grid">
+    <section class="card stack db-chart">
+      <div class="split wrap"><h2>${name}${stage?' / Stage '+stage:''}</h2>${pill(settings.length+' weights')}</div>
+      <div class="split wrap">${segment('dbView',[['per_hand','Per hand'],['pair','Matching pair']],view)}
+      <b>${settings[0][view]} - ${last[view]} ${unit}</b></div>
+      <div class="db-guide">
+        <div class="kicker">${current}</div>
+        <div class="row center">${ib('dbStep:-1','prev','Previous dumbbell weight',index?'':'disabled')}
+          <strong>${r[view]} ${unit}</strong>
+          ${ib('dbStep:1','next','Next dumbbell weight',r===last?'disabled':'')}</div>
+        <b>${details}</b><div class="small">${sub}</div>
+      </div>
+      <div class="small">Select a weight to see the setup. All values in ${unit} ${pair?'for two identical dumbbells':'per dumbbell'}.</div>
+      ${matrix}
+    </section>
+    <div class="stack">
+      <section class="card stack">
+        <h2>Weight gaps</h2>
+        <div class="db-strip" aria-hidden="true">${coverage}</div>
+        ${unavailable.length?`<div class="small">Outlined gaps show unavailable ${pair?'pair totals':'weights per hand'} at ${step*(pair?2:1)} ${native_unit} intervals. The two adders fill only the first two steps after each block.</div>
+        <div class="chips">${unavailable.map(n=>pill(n+' '+unit,'neutral')).join('')}</div>`:
+        `<div class="small">Every ${step*(pair?2:1)} ${native_unit} step is available ${pair?'for a matching pair':'per hand'} within this range.</div>`}
+      </section>
+      <section class="card stack">
+        <h2>How the settings work</h2>
+        ${stage?`<div class="small">Each dumbbell has a 5 lb handle, two removable 2.5 lb adders and up to ${last.blocks} blocks of 10 lb in this stage.</div>
+        ${note(`Per hand in lb = 5 + (10 x blocks) + (2.5 x adders)`)}
+        ${table(['Stage','Per hand','Weights'],[1,2,3].map(n=>tr(n,'5 - '+(30+20*n)+' lb',9+6*n)))}`:
+        `<div class="small">The numbered dial has 16 settings in ${step} ${native_unit} steps. The 32 kg and 80 lb versions use different selectors.</div>`}
+        <a href="${source}" target="_blank" rel="noopener">${stage?'PowerBlock Elite EXP weight guide':'Manufacturer specifications'}</a>
+      </section>
+      <section class="card stack tight">
+        <div class="split wrap"><h2>All settings</h2>${exportsBar()}</div>
+        <div class="small">CSV and JSON include both per-hand and pair totals.</div>
+      </section>
+    </div>
+  </div>
+  <section class="card stack tight">
+    <h2>Missing a model?</h2>
+    <div>Send the model and its weight chart to <a href="mailto:bhbmaster@gmail.com?subject=Platewise%20dumbbell%20preset">bhbmaster@gmail.com</a> or submit a pull request on <a href="https://github.com/bhbmaster/bench-plate-calculator" target="_blank" rel="noopener">GitHub</a>.</div>
+  </section>`;
+}
+
+
+function tabGuide(){
+  const guides={
+    calc:['Choose an exercise and bar, then enter the total you want. My rack accepts lb and kg together.','See the bar diagram and every setup per side. The first uses the fewest plates.'],
+    buy:rangeView==='minimum'?
+      ['Keep the full range or enter one or more goals. My rack sets the available sizes and counts.',`Find the smallest rack that covers every ${stepText()} step and see how to load each weight.`]:
+      ['Set up My rack and choose a bar. Keep the full range or set an upper limit.','Browse every reachable total. Expand a weight to see all plate combinations per side.'],
+    db:['Pick your adjustable dumbbell and expansion stage. Choose one hand or a matching pair.','See the selector settings, weight range and gaps. Tap a weight for the exact setup.'],
+    warmup:['Choose a working weight that fits your rack. Use the arrows to move through the example steps.','See each warm-up load and which plates to remove and add on each side, in order.'],
+    energy:['Enter total load, vertical bar rise, reps and sets. Add a second load to compare.','See work per rep, set and workout. Add body weight and time for a separate calorie estimate.'],
+    plan:['Enter start and goal weights, days and jump size. Choose how many Ready sessions earn a jump.','Get projected dates, plates per side and the smallest set to buy. Logging a workout updates the plan.'],
+    log:['Log a date, load, sets and reps. Choose Ready to advance, Repeat to restart the count or Skipped to move the date.','See your history, heaviest lift and next session. Open Energy to analyze a past workout.']
+  };
+  return guides[tab];
+}
+
+const routes={calc:'calculator',buy:'combos',db:'dumbbells',warmup:'warmup',energy:'energy',plan:'plan',log:'log'};
 function readRoute(){
   const key=window.location?.hash.slice(1);
   return key==='range'?'buy':Object.keys(routes).find(k=>routes[k]===key)||'calc';
@@ -1077,12 +1416,12 @@ function initTheme(){
 }
 
 let warmStage=0,energyInputs=null;
-const warmupData=()=>warmupReport(plan().bar,rack,target,groups);
+const warmupData=()=>warmupReport(barLb(),rack,target,groups);
 function warmupPage(){
   const {warmup}=warmupData();
   const changes=row=>{
-    const remove=row.remove_lb.length?'Remove '+row.remove_lb.join(', '):'';
-    const add=row.add_lb.length?'Add '+row.add_lb.join(', '):'';
+    const remove=row.remove_lb.length?'Remove '+row.remove_lb.map(plateName).join(', '):'';
+    const add=row.add_lb.length?'Add '+row.add_lb.map(plateName).join(', '):'';
     return [remove,add].filter(Boolean).join(' / ')||'Start with the empty bar';
   };
   const label=row=>row.percent===100?'Working weight':row.percent?row.percent+'% step':'Bare bar';
@@ -1091,40 +1430,40 @@ function warmupPage(){
     <section class="card hero warm-art">
       <div class="kicker">Step ${warmStage+1} of ${warmup.length} / ${label(row)}</div>
       <div class="total">${ib('stage:'+(warmStage-1),'prev','Previous warm-up step',warmStage?'':'disabled')}
-      <strong>${row.total_lb} <span>lb</span></strong>
+      <strong>${amount(row.total_lb)} <span>${displayUnit()}</span></strong>
       ${ib('stage:'+(warmStage+1),'next','Next warm-up step',warmStage+1<warmup.length?'':'disabled')}</div>
       ${barArt(row.per_side)}
-      <div class="herofoot"><div><b>${changes(row)}</b><div class="small">Per side, in pounds</div></div></div>
+      <div class="herofoot"><div><b>${changes(row)}</b><div class="small">Per side${dualUnits()?'':', in pounds'}</div></div></div>
     </section>
     <section class="card stack">
       <h2>Build up to your lift</h2>
-      <label>Working weight (lb)<select id="warmTarget">${options(groups.map(g=>[g.total_lb,g.total_lb+' lb']),target)}</select></label>
+      <label>Working weight (${displayUnit()})<select id="warmTarget">${options(groups.map(g=>[g.total_lb,weightText(g.total_lb)]),target)}</select></label>
       <div class="small">Steps use 40%, 60%, 80% and 90% of the total, rounded down to loads your rack can make. Repeated weights are skipped. Use the steps that fit your routine.</div>
-      <div class="actions">${btn('load:'+target+':0','Load '+target+' lb','primary')}${target?btn('liftEnergy',icon('energy')+' Energy for '+target+' lb'):''}</div>
+      <div class="actions">${btn('load:'+target+':0','Load '+weightText(target),'primary')}${target?btn('liftEnergy',icon('energy')+' Energy for '+weightText(target)):''}</div>
     </section>
   </div>
   <section class="card stack">
     <div class="split wrap"><h2>Plate changes</h2>${exportsBar()}</div>
     <div class="small">Select a step to preview it. Plates are listed from the inside out. Make each change in order on both sides.</div>
     <div class="stack tight">${warmup.map((step,i)=>btn('stage:'+i,
-      `<span class="stage-load">${step.total_lb} lb<small>${label(step)}</small></span>${chips(step.per_side)}
+      `<span class="stage-load">${weightText(step.total_lb)}<small>${label(step)}</small></span>${chips(step.per_side)}
        <span class="stage-swap">${changes(step)}</span>`,'stage-row'+(i===warmStage?' sel':''),`aria-pressed="${i===warmStage}"`)).join('')}</div>
   </section>`;
 }
 function warmupCSV(){
   const {warmup}=warmupData();
-  csv('warmup',[['percent','total_lb','per_side_lb','remove_lb','add_lb',...rack.sizes.map(s=>s+'_lb_count_per_side')],
-    ...warmup.map(s=>[s.percent,s.total_lb,recipe(s.per_side),s.remove_lb.join(' '),s.add_lb.join(' '),...s.per_side])]);
+  csv('warmup',[['percent','total_'+displayUnit(),...(dualUnits()?['per_side','remove','add']:['per_side_lb','remove_lb','add_lb']),...sizeHeaders()],
+    ...warmup.map(s=>[s.percent,totalValue(s.total_lb),recipe(s.per_side),s.remove_lb.map(plateName).join(' '),s.add_lb.map(plateName).join(' '),...s.per_side])]);
 }
 
 function initialEnergy(){
-  const p=plan(),total=target||p.goal||'';
-  return {liftLb:total,riseIn:18,liftReps:8,liftSets:3,compareLb:p.start!==total&&p.start?p.start:'',
+  const p=plan(),total=target||asLb(p.goal,barUnit())||'',start=asLb(p.start,barUnit());
+  return {liftLb:total,riseIn:18,liftReps:8,liftSets:3,compareLb:start!==total&&start?start:'',
     sessionBody:'',sessionKg:null,sessionUnit:data.unit,sessionMinutes:30,sessionMET:3.5};
 }
 function openEnergy(entry){
   energyInputs??=initialEnergy();
-  energyInputs.liftLb=entry?entry.weight:target;
+  energyInputs.liftLb=entry?asLb(entry.weight,entry.weightUnit||'lb'):target;
   if(entry){
     energyInputs.liftReps=entry.reps;energyInputs.liftSets=entry.sets;
   }
@@ -1136,7 +1475,12 @@ function energyData(includeSession=true){
   const session=includeSession&&x.sessionBody!==''?{
     minutes:x.sessionMinutes,body_kg:x.sessionKg,mets:x.sessionMET
   }:null;
-  return workReport(x.liftLb,x.riseIn,x.liftReps,x.liftSets,x.compareLb===''?null:x.compareLb,session);
+  const result=workReport(x.liftLb,x.riseIn,x.liftReps,x.liftSets,x.compareLb===''?null:x.compareLb,session);
+  if(displayUnit()==='kg') for(const w of [result.work,result.comparison].filter(Boolean)){
+    w.total_kg=ticks(w.total_lb)/massScale.kg;
+    w.volume_kg=w.total_kg*w.reps*w.sets;
+  }
+  return result;
 }
 function workCSV(){
   const {work,comparison,session}=energyData();
@@ -1160,11 +1504,11 @@ function workPanel({work:w,comparison:c}){
   const vs=diff===0?'Same work':digits(Math.abs(diff),1)+'% '+(diff>0?'more':'less')+' work';
   return `<div class="split wrap"><h2>Work on the bar</h2>${pill(w.reps*w.sets+' reps total')}</div>
     <div class="work-metrics">${[[w.joules_per_rep,'Per rep'],[w.joules_per_set,'Per set'],[w.joules_total,'All sets']].map(([j,label])=>`<div><small>${label}</small><strong title="${digits(j,4)} J">${workText(j)}</strong></div>`).join('')}</div>
-    <div class="split wrap work-keys"><b><i class="pin"></i>${w.total_lb} lb</b>${c?`<b><i class="pin" style="background:#355fc7"></i>${c.total_lb} lb / ${workText(c.joules_total)}</b>${pill(vs,'neutral')}`:''}</div>
-    ${chart(points(w),'Cumulative work ('+unit+')','energy',[],'','Completed sets / '+w.total_lb+' lb'+(c?' vs '+c.total_lb+' lb':''),c?points(c):[],unit)}
-    <div class="work-details">${fmt(w.volume_lb)} lb lifted in total <span>/</span> ${digits(w.distance_m)} m of upward travel</div>
+    <div class="split wrap work-keys"><b><i class="pin"></i>${weightText(w.total_lb)}</b>${c?`<b><i class="pin" style="background:#355fc7"></i>${weightText(c.total_lb)} / ${workText(c.joules_total)}</b>${pill(vs,'neutral')}`:''}</div>
+    ${chart(points(w),'Cumulative work ('+unit+')','energy',[],'','Completed sets / '+weightText(w.total_lb)+(c?' vs '+weightText(c.total_lb):''),c?points(c):[],unit)}
+    <div class="work-details">${fmt(w.volume_kg??w.volume_lb)} ${displayUnit()} lifted in total <span>/</span> ${digits(w.distance_m)} m of upward travel</div>
     ${c? `<details class="work-breakdown"><summary>Compare each rep and set</summary>
-      ${table(['Load','Per rep','Per set','All sets','Volume'],[w,c].map(lift=>tr(lift.total_lb+' lb',workText(lift.joules_per_rep),workText(lift.joules_per_set),workText(lift.joules_total),fmt(lift.volume_lb)+' lb')))}
+      ${table(['Load','Per rep','Per set','All sets','Volume'],[w,c].map(lift=>tr(weightText(lift.total_lb),workText(lift.joules_per_rep),workText(lift.joules_per_set),workText(lift.joules_total),fmt(lift.volume_kg??lift.volume_lb)+' '+displayUnit())))}
     </details>`:''}`;
 }
 function sessionPanel(session){
@@ -1177,10 +1521,10 @@ function energyPage(){
   const x=energyInputs;
   return `<div class="grid energy-grid">
     <section class="card stack">
-      <div class="split wrap"><h2>Your lift</h2>${target?btn('liftEnergy','Use '+target+' lb','ghost'):''}</div>
-      <div class="grid tight">${field('Total load (lb)','liftLb',x.liftLb,'min="0.25" max="10500" required')}${field('Bar rise (in)','riseIn',x.riseIn,'min="0" max="200" required')}
+      <div class="split wrap"><h2>Your lift</h2>${target?btn('liftEnergy','Use '+weightText(target),'ghost'):''}</div>
+      <div class="grid tight">${field('Total load ('+displayUnit()+')','liftLb',x.liftLb===''?'':amount(x.liftLb),'min="0" required')}${field('Bar rise (in)','riseIn',x.riseIn,'min="0" max="200" required')}
       ${field('Reps per set','liftReps',x.liftReps,'min="1" max="1000" required')}${field('Sets','liftSets',x.liftSets,'min="1" max="1000" required')}</div>
-      ${field('Compare with (lb, optional)','compareLb',x.compareLb,'min="0.25" max="10500" placeholder="Second load"')}
+      ${field('Compare with ('+displayUnit()+', optional)','compareLb',x.compareLb===''?'':amount(x.compareLb),'min="0" placeholder="Second load"')}
       <div class="small">Measure the vertical distance from bottom to top. The 18 in example is about 46 cm. Both loads use the same rise, sets and reps.</div>
       <div class="small">A joule (J) measures work. 1 kJ = 1,000 J. This counts only raising the bar. Lowering, stabilizing and moving your body also take energy.</div>
     </section>
@@ -1230,13 +1574,13 @@ function changeEnergy(input){
     $('sessionBody').value=x.sessionBody;
   }
   if(input.id==='sessionBody') x.sessionKg=input.value===''?null:+input.value*(x.sessionUnit==='lb'?0.45359237:1);
-  x[input.id]=input.value;
+  x[input.id]=['liftLb','compareLb'].includes(input.id)&&input.value!==''?asLb(+input.value,displayUnit()):input.value;
   drawEnergy();
 }
 
 
 function rangePage(){
-  const bar=plan().bar,max=groups.at(-1).total_lb;
+  const bar=barLb(),max=groups.at(-1).total_lb;
   const minimum=rangeView==='minimum';
   const limit=minimum?continuousMax:max;
   const goals=fullRange?[limit]:customGoals;
@@ -1249,22 +1593,22 @@ function rangePage(){
     <form id="goalForm" class="stack tight">
       <label class="range-toggle">
         <input type="checkbox" id="fullRange" ${fullRange?'checked':''}>
-        <span>Use full range (${bar} - ${limit} lb)
-        <small>${minimum?'Cover every 5 lb step from the bar.':'Include every balanced setup.'} ${fullRange?'Uncheck to set a limit.':'Check to remove the limit.'}</small></span>
+        <span>Use full range (${amount(bar)} - ${weightText(limit)})
+        <small>${minimum?'Cover every '+stepText()+' step from the bar.':'Include every balanced setup.'} ${fullRange?'Uncheck to set a limit.':'Check to remove the limit.'}</small></span>
       </label>
-      ${fullRange?'':`<div class="range-fields">${field(minimum?'Goals in lb, separated by commas':'Upper limit (lb)','goals',customGoals.join(', '),`placeholder="Up to ${limit}" ${minimum?'':'inputmode="decimal"'}`,'text')}
+      ${fullRange?'':`<div class="range-fields">${field(minimum?'Goals in '+displayUnit()+', separated by commas':'Upper limit ('+displayUnit()+')','goals',customGoals.map(amount).join(', '),`placeholder="Up to ${amount(limit)}" ${minimum?'':'inputmode="decimal"'}`,'text')}
       <button type="submit" class="primary">${minimum?'Compare goals':'Apply limit'}</button></div>`}
       <div class="error" id="goalError" role="alert"></div>
     </form>
     ${rangeNotice?note(escapeHtml(rangeNotice)):''}
-    ${minimum&&limit<max?note(`Your rack reaches ${max} lb. Continuous 5 lb steps stop at ${limit} lb because ${limit+5} lb is unavailable. Choose All combinations for every reachable weight.`,'warning'):''}
+    ${minimum&&limit<max?note(`Your rack reaches ${weightText(max)}. Continuous ${stepText()} steps stop at ${weightText(limit)} because ${weightText(rangeMass(rangeIndex(limit)+1))} is unavailable. Choose All combinations for every reachable weight.`,'warning'):''}
   </section>`;
   if(minimum) return form+purchasePage(goals);
   const selected=rangeLoads();
   const n=sum(selected.map(g=>g.per_side.length));
   const rows=selected.map(({total_lb:w,per_side:ways},i)=>`<details class="weight-row" id="weight-${i}" data-index="${i}">
     <summary>
-      <span>${w} lb</span>
+      <span>${weightText(w)}</span>
       <span class="best-recipe">${recipe(ways[0])}</span>
       ${pill(ways.length+(ways.length===1?' setup':' setups'))}
       ${icon('next')}
@@ -1273,15 +1617,15 @@ function rangePage(){
   </details>`).join('');
   return form+`<section class="card">
     <div class="split wrap"><h2>Reachable weights</h2>${exportsBar()}</div>
-    ${stats([[bar+' - '+end+' lb','Range'],[fmt(selected.length),'Weights'],[fmt(n),'Combinations']])}
+    ${stats([[amount(bar)+' - '+weightText(end),'Range'],[fmt(selected.length),'Weights'],[fmt(n),'Combinations']])}
     ${chart(selected.map(g=>[g.total_lb,g.per_side.length]),'Combinations','bars',[end],'range','Select a bar to see its setups')}
   </section>
   <section class="card stack tight" id="rangeList">
     <div class="split wrap"><h2>Plates per side</h2>
       <div class="actions">${n<=1500?btn('expandWeights','Expand all','ghost','id="expandWeights"'):''}
-      ${btn('jumpWeight:'+(selected.length-1),'Go to '+end+' lb','ghost')}</div>
+      ${btn('jumpWeight:'+(selected.length-1),'Go to '+weightText(end),'ghost')}</div>
     </div>
-    <p class="small nospace">Each row shows the fewest plates per side in lb. Expand it for every combination. Select a setup to see the barbell.</p>
+    <p class="small nospace">Each row shows the fewest plates per side${dualUnits()?' with their original units':' in lb'}. Expand it for every combination. Select a setup to see the barbell.</p>
     <div>${rows}</div>
   </section>`;
 }
@@ -1291,7 +1635,7 @@ function populateWeight(row){
   const {total_lb:w,per_side:ways}=groups[+row.dataset.index];
   box.innerHTML=ways.map((v,i)=>btn('load:'+w+':'+i,
     chips(v)+`<span>${sum(v)*2} plates ${icon('calc')}</span>`,'choice',
-    `aria-label="View ${w} lb with ${recipe(v)} per side, ${sum(v)*2} plates total"`)).join('');
+    `aria-label="View ${weightText(w)} with ${recipe(v)} per side, ${sum(v)*2} plates total"`)).join('');
 }
 function openWeight(index){
   const row=$('weight-'+index);
@@ -1318,10 +1662,10 @@ function changeRangeView(mode){
   else{
     const last=customGoals.at(-1);
     if(mode==='all') customGoals=[last];
-    else if(last>continuousMax || (last-plan().bar)%5!==0){
+    else if(last>continuousMax || !Number.isInteger(rangeIndex(last))){
       fullRange=true;
       customGoals=[continuousMax];
-      rangeNotice='Showing the full 5 lb range. Your previous limit falls outside these steps.';
+      rangeNotice='Showing the full '+stepText()+' range. Your previous limit falls outside these steps.';
     }
   }
   kitIndex={};render();
@@ -1330,23 +1674,27 @@ function applyGoals(){
   const raw=$('goals')?.value?.trim()||'';
   const minimum=rangeView==='minimum';
   const limit=minimum?continuousMax:groups.at(-1).total_lb;
-  const bar=plan().bar;
+
+  const bar=barLb();
   let notice='';
   try{
     if(!raw) fullRange=true;
     else{
       const values=raw.split(',').map(v=>Number(v.trim()));
-      check(values.length<=(minimum?8:1),minimum?'Compare up to eight goals at once.':'Enter one upper limit in lb.');
-      check(raw.split(',').every(v=>v.trim())&&values.every(w=>Number.isFinite(w)&&w>=bar),`Enter a weight of at least ${bar} lb.`);
-      const capped=values.map(w=>Math.min(w,limit));
-      if(values.some(w=>w>limit)) notice=`The maximum is ${limit} lb. Showing results up to that weight.`;
-      if(minimum){
-        check(capped.every(w=>(w-bar)%5===0),`Choose goals in 5 lb steps starting at ${bar} lb.`);
-      }else{
-        const best=groups.findLast(g=>g.total_lb<=capped[0]).total_lb;
-        if(best!==capped[0]) notice=`${capped[0]} lb is unavailable. Showing weights through ${best} lb.`;
-        capped[0]=best;
-      }
+      check(values.length<=(minimum?8:1),minimum?'Compare up to eight goals at once.':'Enter one upper limit in '+displayUnit()+'.');
+      check(raw.split(',').every(v=>v.trim())&&values.every(w=>Number.isFinite(w)&&w>=amount(bar)),`Enter a weight of at least ${weightText(bar)}.`);
+      if(values.some(w=>w>amount(limit))) notice=`The maximum is ${weightText(limit)}. Showing results up to that weight.`;
+      const capped=values.map(value=>{
+        const requested=Math.min(value,amount(limit));
+        if(minimum){
+          const stop=rangeMass(Math.round((requested-totalValue(bar))/stepSize()));
+          check(amount(stop)===rounded(requested),`Choose goals in ${stepText()} steps starting at ${weightText(bar)}.`);
+          return stop;
+        }
+        const best=groups.findLast(g=>amount(g.total_lb)<=requested).total_lb;
+        if(amount(best)!==requested) notice=`${requested} ${displayUnit()} is unavailable. Showing weights through ${weightText(best)}.`;
+        return best;
+      });
       const parsed=[...new Set(capped)].sort((a,b)=>a-b);
       fullRange=parsed.length===1&&parsed[0]===limit;
       if(!fullRange) customGoals=parsed;
@@ -1360,37 +1708,34 @@ function applyGoals(){
 
 
 function purchasePage(goals){
-  const bar=plan().bar;
-  purchaseInfo=purchases(bar,rack,goals);
+  purchaseInfo=coverageFor(goals);
   const {plans,series}=purchaseInfo;
   const lists=plans.map(({goal_lb:g,kits})=>{
     const k=kits[kitIndex[g]||0],n=sum(k.counts);
-    const m=bestLoads(bar,{sizes:rack.sizes,counts:k.counts},g);
-    const steps=[];
-    for(let w=bar;w<=g;w+=5) steps.push([w,m.get(w)]);
+    const steps=kitSteps(g,k.counts);
     return {g,k,n,kits,steps};
   });
   purchaseInfo.lists=lists;
-  return `<div class="small">Fewest plates to own for every 5 lb step. Each goal has its own shopping list, limited by My rack.</div>
+  return `<div class="small">Fewest plates to own for every ${stepText()} step. Each goal has its own shopping list, limited by My rack.</div>
    <div class="${lists.length===1?'stack':'grid optional'}">${lists.map(({g,k,n,kits})=>`<section class="card stack">
-   <div class="split"><h2>${g} lb goal</h2>${pill(n+' plates')}</div>
+   <div class="split"><h2>${weightText(g)} goal</h2>${pill(n+' plates')}</div>
    <div class="stack tight">${kits.map((kit,i)=>btn('kit:'+g+':'+i,
-     `<div class="stack" style="gap:7px">${chips(kit.counts)}<span class="small">${dot(kit.counts,rack.sizes)} lb of plates / through ${kit.through_lb} lb</span></div>`+
+     `<div class="stack" style="gap:7px">${chips(kit.counts)}<span class="small">${weightText(dot(kit.counts,rack.sizes))} of plates / through ${weightText(kit.through_lb)}</span></div>`+
      ((kitIndex[g]||0)===i?icon('check'):''),
      'choice'+((kitIndex[g]||0)===i?' sel':''),`aria-pressed="${(kitIndex[g]||0)===i}"`)).join('')}</div>
    <div class="small">${kits.length} minimum ${kits.length===1?'set':'sets'}. Whole-rack counts, lightest first. Select a set to update the guide.</div>
-   <div class="note"><b>Buy for ${g} lb</b><br>${kitText(rack.sizes,k.counts)}</div>
+   <div class="note"><b>Buy for ${weightText(g)}</b><br>${kitText(rack.sizes,k.counts)}</div>
    </section>`).join('')}</div>
    <section class="card"><h2>Minimum plates to own</h2><p class="small">Each rise is a point where the next weight needs a larger set.</p>
-   ${chart(series,'Minimum plates to own','step',goals,'','Goal weight (lb)')}</section>
+   ${chart(series,'Minimum plates to own','step',goals,'','Goal weight ('+displayUnit()+')')}</section>
    <section class="card stack"><div class="split wrap"><h2>Loading guide</h2>${exportsBar()}</div>
    <div class="small">Plates per side for the selected sets. CSV uses these selections. JSON includes every tied set.</div>
-   ${table(['Total',...lists.map(x=>x.g+' lb goal')],lists.at(-1).steps.map(([w],i)=>tr(w+' lb',...lists.map(x=>i<x.steps.length?recipe(x.steps[i][1]):''))))}
+   ${table(['Total',...lists.map(x=>weightText(x.g)+' goal')],lists.at(-1).steps.map(([w],i)=>tr(weightText(w),...lists.map(x=>i<x.steps.length?recipe(x.steps[i][1]):''))))}
    </section>`;
 }
 function exportPurchases(){
-  const rows=[['goal_lb','plates_owned','total_lb','per_side_lb','plates_loaded']];
-  for(const {g,n,steps} of purchaseInfo.lists) for(const [w,v] of steps) rows.push([g,n,w,recipe(v),2*sum(v)]);
+  const rows=[['goal_'+displayUnit(),'plates_owned','total_'+displayUnit(),dualUnits()?'per_side':'per_side_lb','plates_loaded']];
+  for(const {g,n,steps} of purchaseInfo.lists) for(const [w,v] of steps) rows.push([totalValue(g),n,totalValue(w),recipe(v),2*sum(v)]);
   csv('loading-guide',rows);
 }
 
@@ -1399,9 +1744,10 @@ function planForm(){
   const p=plan();
   return `<form id="planForm" class="card stack">
     <h2>Plan settings</h2>
+    <div class="small">Enter totals including your ${barMark()} bar. Plan weights and jumps use the bar unit.</div>
     ${exercise()==='custom'?field('Exercise name','customName',data.custom,'maxlength="50" required','text'):''}
-    <div class="grid tight">${field('Start (lb)','start',p.start,'required')}${field('Goal (lb)','goal',p.goal,'required')}
-    ${field('Jump (lb)','jump',p.jump,'required')}${field('Ready sessions / jump','ready',p.ready,'required')}
+    <div class="grid tight">${field('Start ('+barUnit()+')','start',p.start,'required')}${field('Goal ('+barUnit()+')','goal',p.goal,'required')}
+    ${field('Jump ('+barUnit()+')','jump',p.jump,'required')}${field('Ready sessions / jump','ready',p.ready,'required')}
     ${field('Working sets','sets',p.sets,'required')}${field('Reps per set','reps',p.reps,'required')}</div>
     ${field('Start on or after','date',p.date,'required','date')}
     <div class="stack" style="gap:6px"><div class="label">Days for this lift</div>
@@ -1417,7 +1763,7 @@ function updatePlan(){
     for(const k of ['start','goal','jump','ready','sets','reps']) p[k]=number($(k).value);
     p.date=$('date').value;p.days=[...document.querySelectorAll('[name=days]:checked')].map(el=>+el.value);
     checkedPlan(p);
-    check((p.start-p.bar)%.5===0 && (p.goal-p.bar)%.5===0,'Start and goal must be the bar plus multiples of 0.5 lb.');
+    check((p.start-p.bar)%.5===0 && (p.goal-p.bar)%.5===0,'Start and goal must be the bar plus multiples of 0.5 '+barUnit()+'.');
     if($('customName')) data.custom=$('customName').value.trim()||'Custom lift';
     data.plans[exercise()]=p;save();useKit=false;render();toast('Plan updated.');
     $('nextUp').scrollIntoView({block:'nearest'});
@@ -1441,20 +1787,26 @@ function proteinText(){
   return `<div class="metric"><b>${mid} g</b> / day<div>${lo} - ${hi} g daily range</div></div>
     <p class="small nospace" style="margin-top:10px">About ${Math.round(mid/4)} g at each of four meals. Target based on 1.6 g/kg, range 1.4 - 2.0 g/kg. Strength gains also depend on training, energy intake and recovery.</p>`;
 }
+function missingPlanSizes(){
+  const standard=barUnit()==='kg'?[25,20,15,10,5,2.5,1.25]:[45,35,25,10,5,2.5,1.25];
+  const {sizes}=stepRack(barUnit());
+  return standard.filter(s=>!sizes.includes(s));
+}
 function includeSizes(){
-  const missing=[45,35,25,10,5,2.5,1.25].filter(s=>!rack.sizes.includes(s));
+  const missing=missingPlanSizes();
   check(missing.length,'These sizes are already listed. Edit My rack to add a different size.');
-  const spec=[data.spec,...missing.map(s=>s+':0')].join(',');
+  const spec=[data.spec,...missing.map(s=>s+barUnit()+':0')].join(',');
   rack=inventory(spec);data.spec=spec;resetLift();save();render();
   toast('Added missing sizes at zero count. Your owned plates are unchanged.');
 }
 function loadPlan(f){
-  const {bar,goal}=plan(),{sizes,counts}=rack;
+  const {bar,goal}=plan(),{sizes,counts,expand}=stepRack(barUnit());
   const extra=buyFor(bar,sizes,counts,f.weights);
   const minimal=buyFor(bar,sizes,zero(sizes),f.weights);
   const both=add(counts,extra);
   const m=bestLoads(bar,{sizes,counts:useKit?minimal:both},goal);
-  return {minimal,extra,m};
+  // Expand same-unit solutions back into the original mixed rack's display order.
+  return {minimal:expand(minimal),extra:expand(extra),m:new Map(f.weights.map(w=>[w,expand(m.get(w))]))};
 }
 const stamp=s=>Date.UTC(...[+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10)])/86400000;
 const point=(d,w)=>[stamp(d),w,parseDay(d).toLocaleDateString('en-US',{month:'short',day:'numeric'})];
@@ -1462,7 +1814,7 @@ function planPage(){
   const p=plan(),f=current(),{sessions,weights,stage,done}=f;
   const next=sessions[0],last=sessions.at(-1),level=weights[stage];
   const milestones=sessions.filter((s,i)=>i===0||s.stage!==sessions[i-1].stage);
-  const actual=historyForLift().filter(e=>e.date>=p.date && e.status!=='skip').map(e=>point(e.date,e.weight));
+  const actual=planHistory().filter(e=>e.date>=p.date && e.status!=='skip').map(e=>point(e.date,e.weight));
   const projection=milestones.map(s=>point(s.date,s.weight));
   const weeks=next?Math.round(10*(stamp(last.date)-stamp(next.date))/7)/10:0;
   let info,problem='';
@@ -1471,7 +1823,7 @@ function planPage(){
   const recipeAt=w=>info?recipe(info.m.get(w)):'Check available sizes';
   const dayList=[1,2,3,4,5,6,0].filter(i=>p.days.includes(i)).map(i=>dayNames[i]).join(' / ');
   const jumpWarn=p.goal>p.start&&p.start>0&&Math.min(p.jump,p.goal-p.start)/p.start>.1;
-  const chartBody=projection.length?chart(projection,'Working weight (lb)','line',[],'','Approximate dates / Weight in lb',actual):'';
+  const chartBody=projection.length?chart(projection,'Working weight ('+barUnit()+')','line',[],'','Approximate dates / Weight in '+barUnit(),actual,barUnit()):'';
   const kit=info?`<div class="grid optional tight">
     <div class="note"><b>Minimum from scratch / ${sum(info.minimal)} plates</b>
     <div style="margin:9px 0">${chips(info.minimal)}</div>${kitText(rack.sizes,info.minimal)}</div>
@@ -1480,10 +1832,10 @@ function planPage(){
     </div>`:note(problem,'warning');
   return `<div class="grid sidecols"><div class="stack">${planForm()}${nutrition()}</div>
   <div class="stack"><section class="card stack tight" id="nextUp">
-    <div class="split wrap"><h2>${p.start} to ${p.goal} lb</h2>${pill(done?'Goal logged':dayList)}</div>
+    <div class="split wrap"><h2>${p.start} to ${p.goal} ${barUnit()}</h2>${pill(done?'Goal logged':dayList)}</div>
     <div class="metric"><div class="split wrap">
       <div><div class="kicker">${done?'Goal reached':'Next session / '+dateText(next.date)}</div>
-      <b>${level} lb</b> &nbsp; ${p.sets} sets of ${p.reps} reps</div>
+      <b>${level} ${barUnit()}</b> &nbsp; ${p.sets} sets of ${p.reps} reps</div>
       <div class="actions">${btn('record',icon('plus')+' Log workout','primary')}${!done?btn('skip','Skip date'):''}</div>
     </div>
     <div class="small">Per side: ${recipeAt(level)}</div>
@@ -1500,8 +1852,8 @@ function planPage(){
     </section>
     <section class="card stack"><div class="split wrap"><h2>Plates for this plan</h2>${btn('rack',icon('rack')+' My rack')}</div>
     ${kit}
-    ${!info&&[45,35,25,10,5,2.5,1.25].some(s=>!rack.sizes.includes(s))?btn('includeSizes','Add missing standard sizes and 1.25 lb at zero count'):''}
-    <div class="small">Whole-rack counts for ${weights.length} weights from ${p.start} to ${p.goal} lb. New purchases may use any size in My rack, including sizes with zero on hand. The two lists are alternatives.</div>
+    ${!info&&missingPlanSizes().length?btn('includeSizes','Add missing standard '+barUnit()+' sizes at zero count'):''}
+    <div class="small">Whole-rack counts for ${weights.length} weights from ${p.start} to ${p.goal} ${barUnit()}. Exact steps use ${barUnit()} sizes in My rack, including sizes with zero on hand. The two lists are alternatives.</div>
     ${info?segment('useKit',[['0','My rack + additions'],['1','Minimum set']],+useKit):''}
     </section>
     </div></div>
@@ -1509,19 +1861,19 @@ function planPage(){
     <div class="split wrap"><h2>Upcoming sessions</h2>
     <div class="actions">${btn('scheduleCSV',icon('down')+' CSV')}${btn('ical',icon('calendar')+' Calendar')}${btn('print','Print')}</div></div>
     ${sessions.length?`<div class="split wrap">${segment('scheduleView',[['steps','By weight'],['sessions','Every session']],scheduleView)}
-    <span class="small">${useKit?'Minimum set':'My rack + additions'} / ${p.bar} lb bar included</span></div>`:''}
-    ${sessions.length?table(['Approx. date','Total','Jump',scheduleView==='steps'?'Visits left at load':'Session','Load per side (lb)','Plates'],
+    <span class="small">${useKit?'Minimum set':'My rack + additions'} / ${barMark()} bar included</span></div>`:''}
+    ${sessions.length?table(['Approx. date','Total','Jump',scheduleView==='steps'?'Visits left at load':'Session','Load per side ('+barUnit()+')','Plates'],
       (scheduleView==='steps'?milestones:sessions).map(s=>{
         const increase=s.stage&&s.number===1?s.weight-weights[s.stage-1]:0;
-        return tr(dateText(s.date),s.weight+' lb',increase?'+'+increase+' lb':'Hold',
+        return tr(dateText(s.date),s.weight+' '+barUnit(),increase?'+'+increase+' '+barUnit():'Hold',
           scheduleView==='steps'?s.of-s.number+1:s.number+' of '+s.of,recipeAt(s.weight),info?2*sum(info.m.get(s.weight)):'-');
       })):note('This block is complete. Your sessions are in Workout log.')}
     <p class="small">These are tentative dates for one exercise. Calendar downloads are snapshots. Importing a new schedule will not remove old events.</p>
   </section>`;
 }
 function scheduleCSV(){
-  const p=plan(),t=training;
-  csv('training-plan',[['exercise','date','total_lb','jump_lb','sets','reps','session_at_load','bar_lb','per_side_lb','plates_total','rack'],
+  const p=plan(),t=training,u=barUnit();
+  csv('training-plan',[['exercise','date','total_'+u,'jump_'+u,'sets','reps','session_at_load','bar_'+u,'per_side_'+u,'plates_total','rack'],
     ...t.sessions.map(s=>[title(),s.date,s.weight,s.stage&&s.number===1?s.weight-t.weights[s.stage-1]:0,p.sets,p.reps,s.number,p.bar,
       t.m?recipe(t.m.get(s.weight)):'unavailable',t.m?2*sum(t.m.get(s.weight)):'',useKit?'minimum':'owned + additions'])]);
 }
@@ -1533,8 +1885,8 @@ function calendar(){
   for(const s of training.sessions){
     lines.push('BEGIN:VEVENT',`UID:${exercise()}-${dt(s.date)}@platewise.local`,`DTSTAMP:${now}`,
       'DTSTART;VALUE=DATE:'+dt(s.date),'DTEND;VALUE=DATE:'+dt(plusDay(s.date,1)),
-      'SUMMARY:'+clean(title())+' - '+s.weight+' lb (tentative)',
-      'DESCRIPTION:'+plan().sets+' x '+plan().reps+'. Per side (lb): '+(training.m?recipe(training.m.get(s.weight)):'check rack')+'. Repeat if needed.',
+      'SUMMARY:'+clean(title())+' - '+s.weight+' '+barUnit()+' (tentative)',
+      'DESCRIPTION:'+plan().sets+' x '+plan().reps+'. Per side ('+barUnit()+'): '+clean(training.m?recipe(training.m.get(s.weight)):'check rack')+'. Repeat if needed.',
       'TRANSP:TRANSPARENT','STATUS:TENTATIVE','END:VEVENT');
   }
   lines.push('END:VCALENDAR');
@@ -1551,18 +1903,26 @@ function calendar(){
   download('training-plan.ics',lines.map(fold).join('\r\n')+'\r\n','text/calendar');
 }
 const statuses={ready:'Ready',hold:'Repeat',skip:'Skipped'};
+function logCSV(){
+  const records=historyForLift();
+  const mixed=records.some(e=>e.weightUnit==='kg')||barUnit()==='kg';
+  const fields=mixed?['weight','unit']:['weight_lb'];
+  csv('workouts',[['exercise','date',...fields,'sets','reps','status','notes'],...records.map(e=>
+    [title(),e.date,...(e.status==='skip'?Array(fields.length+2).fill(''):
+      [e.weight,...(mixed?[e.weightUnit||'lb']:[]),e.sets,e.reps]),e.status,e.note])]);
+}
 function logPage(){
-  const records=historyForLift(),actual=records.filter(e=>e.status!=='skip');
+  const records=historyForLift(),actual=planHistory().filter(e=>e.status!=='skip');
   const next=current().sessions[0];
   return `<section class="card stack">
    <div class="split wrap"><h2>${escapeHtml(title())}</h2><div class="actions">${btn('record',icon('plus')+' Log workout','primary')}${btn('tab:plan',icon('plan')+' Training plan')}</div></div>
-   ${stats([[actual.length,'Workouts'],[actual.length?Math.max(...actual.map(e=>e.weight))+' lb':'-','Heaviest logged'],[records.length-actual.length,'Skipped']])}
-   ${actual.length?chart(actual.map(e=>point(e.date,e.weight)),'Logged weight (lb)','line',[],'','Session date / Weight in lb'):''}
-   ${note(next?`Next planned session: <b>${dateText(next.date)}</b> at ${next.weight} lb. ${plan().sets} sets of ${plan().reps}.`:'You logged the goal for this block.')}
+   ${stats([[actual.length,'Workouts'],[actual.length?rounded(Math.max(...actual.map(e=>e.weight)))+' '+barUnit():'-','Heaviest logged'],[records.length-actual.length,'Skipped']])}
+   ${actual.length?chart(actual.map(e=>point(e.date,rounded(e.weight))),'Logged weight ('+barUnit()+')','line',[],'','Session date / Weight in '+barUnit(),[],barUnit()):''}
+   ${note(next?`Next planned session: <b>${dateText(next.date)}</b> at ${next.weight} ${barUnit()}. ${plan().sets} sets of ${plan().reps}.`:'You logged the goal for this block.')}
   </section>
   <section class="card stack"><div class="split wrap"><h2>Session history</h2>${btn('logCSV',icon('down')+' Export CSV')}</div>
   ${records.length?table(['Date','Load','Sets x reps','Result','Notes',''],records.map((e,i)=>
-  `<tr><td>${dateText(e.date)}</td><td>${e.status==='skip'?'-':e.weight+' lb'}</td><td>${e.status==='skip'?'-':e.sets+' x '+e.reps}</td><td>${pill(statuses[e.status],e.status==='ready'?'':'neutral')}</td><td class="notes">${escapeHtml(e.note)}</td><td>${e.status!=='skip'&&e.weight&&e.reps&&e.sets?btn('logEnergy:'+i,icon('energy')+' Energy'):''} ${ib('edit:'+i,'edit','Edit session')} ${ib('remove:'+i,'trash','Delete session')}</td></tr>`).reverse()):
+  `<tr><td>${dateText(e.date)}</td><td>${e.status==='skip'?'-':e.weight+' '+(e.weightUnit||'lb')}</td><td>${e.status==='skip'?'-':e.sets+' x '+e.reps}</td><td>${pill(statuses[e.status],e.status==='ready'?'':'neutral')}</td><td class="notes">${escapeHtml(e.note)}</td><td>${e.status!=='skip'&&e.weight&&e.reps&&e.sets?btn('logEnergy:'+i,icon('energy')+' Energy'):''} ${ib('edit:'+i,'edit','Edit session')} ${ib('remove:'+i,'trash','Delete session')}</td></tr>`).reverse()):
   `<div class="empty"><h3>No sessions logged yet</h3><p class="muted">Log your first workout to track changes in weight and adjust upcoming dates.</p>${btn('record','Log first workout','primary')}</div>`}
   <div class="small">One entry per exercise per day. Use the lowest number of reps completed across your working sets. Save a backup before moving devices or clearing browser data.</div>
   </section>`;
@@ -1570,12 +1930,13 @@ function logPage(){
 function openRecord(index=-1,skip=false){
   const next=current().sessions[0],p=plan();
   const e=historyForLift()[index]||{date:skip?next.date:today(),status:skip?'skip':'hold',weight:next?.weight??p.goal,sets:p.sets,reps:p.reps,note:''};
-  showModal(skip?'Skip this session':index<0?'Log workout':'Edit workout',`<div class="small">${escapeHtml(title())} / ${p.bar} lb bar included</div>
+  const u=index<0||e.status==='skip'?barUnit():e.weightUnit||'lb';
+  showModal(skip?'Skip this session':index<0?'Log workout':'Edit workout',`<div class="small">${escapeHtml(title())} / ${index<0?barMark()+' bar included':'Original load in '+u}</div>
     <form id="recordForm" class="stack" data-index="${index}">
     ${field('Date','logDate',e.date,'required','date')}
     <label>Result<select id="status">${options([['hold','Repeat this load'],['ready','Ready - 1 or 2 reps to spare'],['skip','Skipped']],e.status)}</select></label>
     <div class="stack" id="completed" ${e.status==='skip'?'hidden':''}>
-    ${field('Working weight including bar (lb)','actual',e.weight,'required')}
+    ${field('Working weight including bar ('+u+')','actual',e.weight,'required')}
     <div class="grid tight">${field('Sets completed','setsDone',e.sets,'required')}${field('Reps per set','repsDone',e.reps,'required')}</div></div>
     <label>Notes (optional)<textarea id="notes" maxlength="600" rows="2">${escapeHtml(e.note)}</textarea></label>
     <div class="small">Ready counts at the planned weight when all sets and reps are complete. Repeat restarts the count. A skip shifts future sessions and keeps the count.</div>
@@ -1587,47 +1948,59 @@ function putRecord(form){
   const skip=status==='skip';
   check(date<=today()||skip&&date===current().sessions[0]?.date,'Log workouts today or earlier. Only the next planned session can be skipped ahead.');
   check(!records.some((e,i)=>i!==index&&e.date===date),'Entry exists on that day. Edit it in Workout log.');
-  const e={date,status,note:$('notes').value.trim(),weight:skip?0:number($('actual').value),sets:skip?0:number($('setsDone').value,1,100,1),reps:skip?0:number($('repsDone').value,0,500,1)};
-  if(!skip) check(e.weight>=plan().bar,'The total must include the bar.');
+  const previous=records[index];
+  const weightUnit=!previous||previous.status==='skip'||skip?barUnit():previous.weightUnit||'lb';
+  const e={date,status,weightUnit,note:$('notes').value.trim(),weight:skip?0:number($('actual').value),sets:skip?0:number($('setsDone').value,1,100,1),reps:skip?0:number($('repsDone').value,0,500,1)};
+  if(!skip&&weightUnit===barUnit()&&e.weight!==previous?.weight) check(e.weight>=plan().bar,'The total must include the bar.');
   if(index<0) records.push(e);else records[index]=e;
   records.sort((a,b)=>a.date.localeCompare(b.date));
   finish('Workout log updated.');
 }
 
 
+
+
+const kgSpec='25kg:2,20kg:4,15kg:2,10kg:2,5kg:2,2.5kg:2,1.25kg:2';
+const mixedSpec='45lb:2,20kg:2,10lb:2,5kg:2,2.5lb:2,1.25kg:2';
+const unitOptions=u=>options([['lb','lb'],['kg','kg']],u);
 function rackRows(spec){
-  const {sizes,counts}=inventory(spec);
-  $('rackRows').innerHTML=sizes.map((s,i)=>`<div class="split rackrow" data-size="${s}">
-    <div class="row"><span class="plate" style="--c:${color(s)}">${s}</span><span class="small">lb</span></div>
-    <div class="row">${ib('qty:down','minus','Remove one '+s+' lb plate')}
-    <input class="num qty" type="number" aria-label="${s} lb count" min="0" max="100" step="1" inputmode="numeric" value="${counts[i]}">
-    ${ib('qty:up','plus','Add one '+s+' lb plate')}${ib('drop','x','Remove '+s+' lb size')}</div></div>`).join('');
+  const {sizes,counts,plates}=inventory(spec);
+  $('rackRows').innerHTML=plates.map((p,i)=>`<div class="split rackrow" data-size="${p.size}">
+    <div class="row"><span class="plate" style="--c:${color(sizes[i])}">${p.size}</span>
+    <select aria-label="Unit for ${p.size} ${p.unit} plates">${unitOptions(p.unit)}</select></div>
+    <div class="row">${ib('qty:down','minus','Remove one '+mark(p)+' plate')}
+    <input class="num qty" type="number" aria-label="${p.size} ${p.unit} count" min="0" max="100" step="1" inputmode="numeric" value="${counts[i]}">
+    ${ib('qty:up','plus','Add one '+mark(p)+' plate')}${ib('drop','x','Remove '+mark(p)+' size')}</div></div>`).join('');
 }
-const readRack=()=>[...document.querySelectorAll('.rackrow')].map(el=>el.dataset.size+':'+el.querySelector('input').value).join(',');
+const readRack=()=>[...document.querySelectorAll('.rackrow')].map(el=>el.dataset.size+el.querySelector('select').value+':'+el.querySelector('input').value).join(',');
 function showRack(){
-  showModal('My rack',`<div class="small">Enter counts for both sides combined. The rack is shared across exercises. Unpaired plates stay off the bar.</div>
+  showModal('My rack',`<div class="small">Use the unit printed on each plate. Count both sides together. Only matching pairs go on the bar. Your rack applies to all lifts.</div>
+  <div class="actions rack-examples"><b class="small">Examples</b>${btn('defaultRack','lb')}${btn('metricRack','kg')}${btn('mixedRack','Mixed')}</div>
   <div id="rackRows"></div>
-  <div class="row" style="align-items:end">${field('New size (lb)','newSize','','placeholder="1.25"')}${btn('addSize',icon('plus')+' Add size')}</div>
+  <div class="row new-size" style="align-items:end">${field('New size','newSize','','placeholder="1.25"')}<label>Unit<select id="newUnit">${unitOptions(displayUnit())}</select></label>${btn('addSize',icon('plus')+' Add size')}</div>
   <details><summary>Paste sizes and counts</summary>
+  <div class="small">For example, 45lb:2,20kg:4,2.5:2. Sizes without a unit use lb.</div>
   <textarea id="spec" rows="2" aria-label="Plate list">${escapeHtml(data.spec)}</textarea>
   ${btn('paste','Apply to list','ghost')}</details>
-  <div class="split wrap">${btn('defaultRack','Reset to example','ghost')}${btn('saveRack','Save rack','primary')}</div>`);
+  <div class="split wrap"><span class="small">Set the bar separately.</span>${btn('saveRack','Save rack','primary')}</div>`);
   rackRows(data.spec);
 }
+
+
 const sources=`<div class="small">Check the label or weigh the empty bar. Examples vary by manufacturer. For a fixed-weight curl bar, the printed number typically includes everything. For a Smith machine, check the listed starting resistance.</div>
 ${table(['Bar','Empty weight'],[
   tr('EZ curl','15 - 30 lb examples'),tr('Rackable curl','35 lb example'),tr('Bench, squat, row','45 lb example'),
   tr('Olympic','20 kg / about 44.1 lb'),tr('Lighter Olympic','15 kg / about 33.1 lb'),tr('Trap / hex','60 lb example')
 ])}
-<div class="small">Platewise uses lb in 0.25 lb steps. The Olympic presets round to the nearest 0.25 lb. Plate colors are visual labels and may differ from your gym. Confirm sleeve capacity and equipment ratings.</div>
+<div class="small">Enter plates and bars in 0.25 lb or 0.25 kg steps. The Olympic presets use exact kg weights. Only displayed totals are rounded. Plate colors are visual labels and may differ from your gym. Confirm sleeve capacity and equipment ratings.</div>
 <div class="small">Bar references: <a target="_blank" rel="noopener noreferrer" href="https://repfitness.com/blogs/guides/barbell-size-guide">REP bar guide</a>,
 <a target="_blank" rel="noopener noreferrer" href="https://www.roguefitness.com/weightlifting-bars-plates/barbells/specialty-barbells/curl-barbells">Rogue curl bars</a>,
 <a target="_blank" rel="noopener noreferrer" href="https://www.roguefitness.com/rogue-tb-2-trap-bar">Rogue TB-2</a>.</div>`;
 function changeBar(){
   showModal('Bar weight',`<form class="stack" id="barForm">
-  <label>Preset for ${escapeHtml(title())}<select id="preset">${options([['','Enter your own'],[45,'Power bar / 45 lb'],[30,'EZ curl / 30 lb'],[15,'Light curl / 15 lb'],[35,'Rackable curl / 35 lb'],[44,'20 kg bar / about 44 lb'],[33,'15 kg bar / about 33 lb'],[60,'Trap bar / 60 lb'],[0,'No starting resistance']],plan().bar)}</select></label>
-  ${field('Empty bar (lb)','bar',plan().bar,'required')}
-  <div class="small">This changes only ${escapeHtml(title())}. The plan keeps your working totals where possible. Review them if the starting resistance changes.</div>
+  <label>Preset for ${escapeHtml(title())}<select id="preset">${options([['','Enter your own'],[45,'Power bar / 45 lb'],[30,'EZ curl / 30 lb'],[15,'Light curl / 15 lb'],[35,'Rackable curl / 35 lb'],['20kg','Olympic / 20 kg'],['15kg','Olympic / 15 kg'],[60,'Trap bar / 60 lb'],[0,'No starting resistance']],plan().bar+(barUnit()==='kg'?'kg':''))}</select></label>
+  <div class="row"><div class="fill">${field('Empty bar','bar',plan().bar,'required')}</div><label>Unit<select id="barUnit">${unitOptions(barUnit())}</select></label></div>
+  <div class="small">This changes only ${escapeHtml(title())}. Changing the bar unit converts plan weights and jumps to the nearest half-unit steps. Review your goals and jumps. Saved workouts keep their original weights.</div>
   <button class="primary" type="submit">Use this weight</button></form>${sources}`);
 }
 function guide(){
@@ -1645,14 +2018,17 @@ function render(){
   curves=[];
   $('tabs').innerHTML=Object.entries(menus).map(([k,[name]])=>btn('tab:'+k,icon(k)+name,'',tab===k?'aria-current="page"':'')).join('');
   $('rackBtn').innerHTML=icon('rack')+' My rack';
-  $('head').innerHTML=`<h1>${menus[tab][1]}</h1>
-    <div class="actions"><select id="exercise" aria-label="Exercise">${options(Object.entries(exercises).map(([k,v])=>[k,k==='custom'?escapeHtml(data.custom):v[0]]),exercise())}</select>
-    ${btn('bar',icon('calc')+plan().bar+' lb bar', '', 'title="Change bar weight"')}</div>`;
-  $('guideText').textContent=guides[tab];
+
+  const liftControls=tab==='db'?'':`<div class="lift-select"><select id="exercise" aria-label="Exercise">${options(Object.entries(exercises).map(([k,v])=>[k,k==='custom'?escapeHtml(data.custom):v[0]]),exercise())}</select>
+    ${btn('bar',icon('calc')+barMark()+' bar', '', 'title="Change bar weight"')}</div>`;
+  const units=['plan','log'].includes(tab)?'':`<div class="totals-unit" role="group" aria-label="Display totals in"><span>Totals</span>${segment('display',[['lb','lb'],['kg','kg']],displayUnit())}</div>`;
+  $('head').innerHTML=`<h1>${menus[tab][1]}</h1><div class="actions">${liftControls}${units}</div>`;
+  const [inputs,outputs]=tabGuide();
+  $('guideText').innerHTML=`<span><b>What to enter</b> ${inputs}</span><span><b>What you get</b> ${outputs}</span>`;
   if(window.history && readRoute()!==tab){
     try{window.history.replaceState(null,'','#'+routes[tab])}catch{}
   }
-  $('content').innerHTML=({calc:calcPage,buy:rangePage,warmup:warmupPage,energy:energyPage,plan:planPage,log:logPage})[tab]();
+  $('content').innerHTML=({calc:calcPage,buy:rangePage,db:dumbbellPage,warmup:warmupPage,energy:energyPage,plan:planPage,log:logPage})[tab]();
   if(tab==='energy') return drawEnergy();
   if(tab==='calc'){
     resultRows();
@@ -1686,6 +2062,8 @@ function printResults(){
 function act(el){
   const [name,arg,second]=el.dataset.do.split(':');
   switch(name){
+    case 'display':setDisplay(arg);break;
+    case 'dbModel':case 'dbStage':case 'dbView':case 'dbPick':case 'dbStep':changeDumbbell(name,arg);break;
     case 'theme':setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark',true);break;
     case 'stage':{
       const row=el.classList?.contains('stage-row');
@@ -1703,28 +2081,32 @@ function act(el){
     case 'view':view=arg;page=0;render();break;
     case 'back':case 'forward':page+=name==='back'?-1:1;resultRows();$('results').scrollIntoView({block:'start'});break;
     case 'load':selectWeight(+arg,+second);window.scrollTo(0,0);break;
-    case 'liftCard':download('setup-'+target+'-lb.svg',liftCard(target,selectedGroup().per_side[choice]),'image/svg+xml');break;
+    case 'liftCard':download('setup-'+amount(target)+'-'+displayUnit()+'.svg',liftCard(target,selectedGroup().per_side[choice]),'image/svg+xml');break;
     case 'fullReport':rackReport();break;
     case 'svg':saveChart(+arg);break;
     case 'print':printResults();break;
     case 'csv':
-      if(tab==='energy') workCSV();
+      if(tab==='db') dumbbellCSV();
+      else if(tab==='energy') workCSV();
       else if(tab==='warmup') warmupCSV();
       else if(tab==='calc') exportLoads();
       else if(rangeView==='all') exportLoads(rangeLoads());
       else exportPurchases();
       break;
     case 'json':{
-      const base={bar_lb:plan().bar,sizes_lb:rack.sizes,counts:rack.counts};
-      if(tab==='energy') json('work',energyData());
-      else if(tab==='warmup') json('warmup',warmupData());
-      else if(tab==='buy'&&rangeView==='minimum') json('purchases',{...base,plans:purchaseInfo.plans});
-      else json('loads',{...base,loads:tab==='calc'?groups:rangeLoads()});
+      if(tab==='db') json('dumbbells',dumbbellData());
+      else if(tab==='energy') json('work',energyData());
+      else if(tab==='warmup') json('warmup',warmupJSON());
+      else if(tab==='buy'&&rangeView==='minimum') json('purchases',purchaseJSON());
+      else json('loads',loadJSON(tab==='calc'?groups:rangeLoads()));
       break;
     }
     case 'close':$('modal').close();break;
     case 'rack':showRack();break;
-    case 'defaultRack':rackRows(defaultSpec);$('spec').value=defaultSpec;break;
+    case 'defaultRack':case 'metricRack':case 'mixedRack':{
+      const spec=name==='defaultRack'?defaultSpec:name==='metricRack'?kgSpec:mixedSpec;
+      rackRows(spec);$('spec').value=spec;break;
+    }
     case 'drop':el.closest('.rackrow').remove();break;
     case 'qty':{
       const input=el.closest('.rackrow').querySelector('input');
@@ -1733,7 +2115,7 @@ function act(el){
     }
     case 'addSize':{
       const s=number($('newSize').value,.25,500);
-      rackRows([readRack(),s+':0'].filter(Boolean).join(','));$('newSize').value='';break;
+      rackRows([readRack(),s+$('newUnit').value+':2'].filter(Boolean).join(','));$('newSize').value='';break;
     }
     case 'paste':rackRows($('spec').value);break;
     case 'saveRack':{
@@ -1758,7 +2140,7 @@ function act(el){
     case 'skip':openRecord(-1,true);break;
     case 'remove':showModal('Delete session?',`<p>Remove the ${dateText(historyForLift()[+arg].date)} entry and recalculate the plan?</p><div class="bottom">${btn('close','Cancel')}${btn('delete:'+arg,'Delete entry','danger')}</div>`);break;
     case 'delete':historyForLift().splice(+arg,1);finish('Entry deleted.');break;
-    case 'logCSV':csv('workouts',[['exercise','date','weight_lb','sets','reps','status','notes'],...historyForLift().map(e=>[title(),e.date,...(e.status==='skip'?['','','']:[e.weight,e.sets,e.reps]),e.status,e.note])]);break;
+    case 'logCSV':logCSV();break;
     case 'backup':json('platewise-backup-'+today(),data);break;
     case 'restore':$('upload').click();break;
     case 'confirmRestore':data=restoring;rack=inventory(data.spec);resetLift();canStore=true;$('storage').innerHTML='';$('saveState').textContent='Saved in this browser';finish('Backup restored.');break;
@@ -1779,8 +2161,11 @@ document.addEventListener('submit',e=>{
       case 'recordForm':putRecord(e.target);break;
       case 'barForm':{
         const bar=number($('bar').value,0,500),p=plan();
-        const align=n=>bar+Math.max(0,Math.round((n-bar)*2))/2;
-        const changed=checkedPlan({...p,bar,start:align(p.start),goal:align(p.goal)});
+        const unit=$('barUnit').value;
+        const adjusted=n=>convert(n,barUnit(),unit);
+        const align=n=>bar+Math.max(0,Math.round((adjusted(n)-bar)*2))/2;
+        const jump=Math.min(100,Math.max(.5,Math.round(adjusted(p.jump)*2)/2));
+        const changed=checkedPlan({...p,bar,barUnit:unit,start:align(p.start),goal:align(p.goal),jump});
         data.plans[exercise()]=changed;resetLift();finish('Bar weight updated.');break;
       }
     }
@@ -1795,7 +2180,10 @@ document.addEventListener('input',e=>{
   if(tab==='energy'&&Object.hasOwn(energyInputs,input.id)) changeEnergy(input);
   if(input.id==='goals') $('goalError').textContent='';
   if(input.id==='filter'){filter=input.value;page=0;resultRows()}
-  if(input.id==='target') input.style.width=Math.max(2,input.value.length+.25)+'ch';
+  if(input.id==='target'){
+    input.style.width=Math.max(2,Math.min(10,input.value.length+.35))+'ch';
+    input.classList.toggle('long-number',input.value.length>5);
+  }
   if(input.id==='body'){
     const kg=+input.value*(data.unit==='lb' ? .45359237 : 1);
     if(input.value!==''&&!(kg>=1&&kg<=700)){$('protein').textContent='Check the weight and units.';return}
@@ -1806,13 +2194,17 @@ document.addEventListener('change',async e=>{
   const input=e.target;
   try{
     if(input.id==='target'){
-      if(!input.value){input.value=target;return}
-      selectWeight(+input.value);
+      if(!input.value){input.value=amount(target);return}
+      selectWeight(asLb(+input.value,displayUnit()));
     }
     if(input.id==='warmTarget'){target=+input.value;choice=0;warmStage=0;render();$('warmTarget').focus({preventScroll:true})}
     if(input.id==='fullRange') toggleFullRange(input.checked);
     if(input.id==='exercise'){data.exercise=input.value;resetLift();save();render()}
-    if(input.id==='preset'&&input.value!=='') $('bar').value=input.value;
+    if(input.id==='preset'&&input.value!==''){
+      $('barUnit').value=input.value.endsWith('kg')?'kg':'lb';
+      $('bar').value=parseFloat(input.value);
+    }
+    if(input.id==='bar'||input.id==='barUnit') $('preset').value='';
     if(input.id==='status'){
       const hide=input.value==='skip';$('completed').hidden=hide;
       for(const el of $('completed').querySelectorAll('input')) el.disabled=hide;
