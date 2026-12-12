@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 428" width="720" height="428" font-family="Arial, sans-serif" text-anchor="middle">
+  <title>300 lb / Bench press / 2 x 45 + 35 + 2.5 per side</title>
+  <defs><radialGradient id="deck"><stop stop-color="#254951"/><stop offset="1" stop-color="#112930"/></radialGradient></defs>
+  <rect width="720" height="428" rx="20" fill="url(#deck)"/>
+  <text x="360" y="42" fill="#6aefc3" font-weight="bold" font-size="15" letter-spacing="2">PLATEWISE / BENCH PRESS</text>
+  <text x="360" y="105" fill="white" font-weight="bold" font-size="55">300 lb</text>
+  <svg x="30" y="119" width="660" height="165" class="loadArt" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="45 lb bar with 2 x 45 + 35 + 2.5 per side" viewBox="0 0 660 165">
+    <defs><linearGradient id="a7steel" x2="0" y2="1"><stop offset="0%" stop-color="#657780" stop-opacity="1"/><stop offset="12%" stop-color="#b6cbd1" stop-opacity="1"/><stop offset="24%" stop-color="#f7fdff" stop-opacity="1"/><stop offset="43%" stop-color="#cbdae0" stop-opacity="1"/><stop offset="58%" stop-color="#a3b7be" stop-opacity="1"/><stop offset="75%" stop-color="#697f8c" stop-opacity="1"/><stop offset="91%" stop-color="#526471" stop-opacity="1"/><stop offset="100%" stop-color="#b6c5d1" stop-opacity="1"/></linearGradient>
+    <linearGradient id="a7gloss" x2="0" y2="1"><stop offset="0%" stop-color="#000" stop-opacity="0.45"/><stop offset="4%" stop-color="#fff" stop-opacity="0.18"/><stop offset="9%" stop-color="#fff" stop-opacity="0.02"/><stop offset="20%" stop-color="#fff" stop-opacity="0.2"/><stop offset="42%" stop-color="#fff" stop-opacity="0.01"/><stop offset="75%" stop-color="#000" stop-opacity="0.1"/><stop offset="94%" stop-color="#000" stop-opacity="0.32"/><stop offset="100%" stop-color="#000" stop-opacity="0.5"/></linearGradient>
+    <linearGradient id="a7rim" x2="1" y2="0"><stop offset="0%" stop-color="#000" stop-opacity="0.5"/><stop offset="7%" stop-color="#fff" stop-opacity="0.19"/><stop offset="12%" stop-color="#000" stop-opacity="0.09"/><stop offset="26%" stop-color="#fff" stop-opacity="0.03"/><stop offset="72%" stop-color="#111" stop-opacity="0.01"/><stop offset="86%" stop-color="#000" stop-opacity="0.13"/><stop offset="92%" stop-color="#fff" stop-opacity="0.16"/><stop offset="100%" stop-color="#000" stop-opacity="0.42"/></linearGradient>
+    <pattern id="a7grip" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0l4 4M4 0L0 4" stroke="#142f38" stroke-width=".7" opacity=".55"/></pattern>
+    <radialGradient id="a7shadow"><stop stop-color="#010b0f" stop-opacity=".55"/><stop offset="1" stop-color="#010b0f" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="330" cy="154" rx="285" ry="11" fill="url(#a7shadow)"/>
+    <rect x="108" y="72" width="444" height="16" fill="url(#a7steel)"/>
+    <rect x="206" y="72" width="86" height="16" fill="url(#a7grip)"/><rect x="368" y="72" width="86" height="16" fill="url(#a7grip)"/>
+    <path d="M224 72v16M436 72v16" stroke="#dce7ea" stroke-width="4"/>
+    <g transform="translate(184,80) scale(-1,1)">
+      <rect x="-6" y="-14" width="174" height="28" rx="4" fill="url(#a7steel)"/>
+      <rect x="163" y="-13" width="5" height="26" rx="2.5" fill="#758b97"/>
+      <path d="M158 -13v26M161 -12v24" stroke="#162e35" stroke-opacity=".6"/>
+      <rect x="-13" y="-22" width="13" height="44" rx="3" fill="url(#a7steel)" stroke="#10242a" stroke-width="2"/>
+      <path d="M-9 -19v38" stroke="#fff" opacity=".35"/>
+      <g transform="translate(2,-63)">
+      <rect width="36.70599530438447" height="126" rx="7" fill="#3263c8" stroke="#081b2a" stroke-width="1.5"/>
+      <rect width="36.70599530438447" height="126" rx="7" fill="url(#a7gloss)"/>
+      <rect width="36.70599530438447" height="126" rx="7" fill="url(#a7rim)"/>
+      <path d="M6.97413910783305 5v116M29.731856196551426 5v116" stroke="#fff" opacity=".13"/>
+      <text x="0" y="0" transform="translate(18.352997652192236,63) scale(-1,1)" fill="#fff" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="700">45</text></g><g transform="translate(41.52953340472174,-63)">
+      <rect width="36.70599530438447" height="126" rx="7" fill="#3263c8" stroke="#081b2a" stroke-width="1.5"/>
+      <rect width="36.70599530438447" height="126" rx="7" fill="url(#a7gloss)"/>
+      <rect width="36.70599530438447" height="126" rx="7" fill="url(#a7rim)"/>
+      <path d="M6.97413910783305 5v116M29.731856196551426 5v116" stroke="#fff" opacity=".13"/>
+      <text x="0" y="0" transform="translate(18.352997652192236,63) scale(-1,1)" fill="#fff" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="700">45</text></g><g transform="translate(81.05906680944348,-58.68997428461918)">
+      <rect width="34.81666314955535" height="117.37994856923837" rx="7" fill="#b24341" stroke="#081b2a" stroke-width="1.5"/>
+      <rect width="34.81666314955535" height="117.37994856923837" rx="7" fill="url(#a7gloss)"/>
+      <rect width="34.81666314955535" height="117.37994856923837" rx="7" fill="url(#a7rim)"/>
+      <path d="M6.615165998415518 5v107.37994856923837M28.201497151139836 5v107.37994856923837" stroke="#fff" opacity=".13"/>
+      <text x="0" y="0" transform="translate(17.408331574777677,58.68997428461918) scale(-1,1)" fill="#fff" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="700">35</text></g><g transform="translate(118.6992680593361,-35.10313250443633)">
+      <rect width="24.477193840326635" height="70.20626500887266" rx="7" fill="#526b80" stroke="#081b2a" stroke-width="1.5"/>
+      <rect width="24.477193840326635" height="70.20626500887266" rx="7" fill="url(#a7gloss)"/>
+      <rect width="24.477193840326635" height="70.20626500887266" rx="7" fill="url(#a7rim)"/>
+      <path d="M4.650666829662061 5v60.20626500887266M19.826527010664574 5v60.20626500887266" stroke="#fff" opacity=".13"/>
+      <text x="0" y="0" transform="translate(12.238596920163317,35.10313250443633) scale(-1,1)" fill="#fff" text-anchor="middle" dominant-baseline="central" font-size="9.990691363398625" font-weight="700">2.5</text></g>
+    </g><g transform="translate(476,80) scale(1,1)">
+      <rect x="-6" y="-14" width="174" height="28" rx="4" fill="url(#a7steel)"/>
+      <rect x="163" y="-13" width="5" height="26" rx="2.5" fill="#758b97"/>
+      <path d="M158 -13v26M161 -12v24" stroke="#162e35" stroke-opacity=".6"/>
+      <rect x="-13" y="-22" width="13" height="44" rx="3" fill="url(#a7steel)" stroke="#10242a" stroke-width="2"/>
+      <path d="M-9 -19v38" stroke="#fff" opacity=".35"/>
+      <g transform="translate(2,-63)">
+      <rect width="36.70599530438447" height="126" rx="7" fill="#3263c8" stroke="#081b2a" stroke-width="1.5"/>
+      <rect width="36.70599530438447" height="126" rx="7" fill="url(#a7gloss)"/>
+      <rect width="36.70599530438447" height="126" rx="7" fill="url(#a7rim)"/>
+      <path d="M6.97413910783305 5v116M29.731856196551426 5v116" stroke="#fff" opacity=".13"/>
+      <text x="0" y="0" transform="translate(18.352997652192236,63) scale(1,1)" fill="#fff" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="700">45</text></g><g transform="translate(41.52953340472174,-63)">
+      <rect width="36.70599530438447" height="126" rx="7" fill="#3263c8" stroke="#081b2a" stroke-width="1.5"/>
+      <rect width="36.70599530438447" height="126" rx="7" fill="url(#a7gloss)"/>
+      <rect width="36.70599530438447" height="126" rx="7" fill="url(#a7rim)"/>
+      <path d="M6.97413910783305 5v116M29.731856196551426 5v116" stroke="#fff" opacity=".13"/>
+      <text x="0" y="0" transform="translate(18.352997652192236,63) scale(1,1)" fill="#fff" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="700">45</text></g><g transform="translate(81.05906680944348,-58.68997428461918)">
+      <rect width="34.81666314955535" height="117.37994856923837" rx="7" fill="#b24341" stroke="#081b2a" stroke-width="1.5"/>
+      <rect width="34.81666314955535" height="117.37994856923837" rx="7" fill="url(#a7gloss)"/>
+      <rect width="34.81666314955535" height="117.37994856923837" rx="7" fill="url(#a7rim)"/>
+      <path d="M6.615165998415518 5v107.37994856923837M28.201497151139836 5v107.37994856923837" stroke="#fff" opacity=".13"/>
+      <text x="0" y="0" transform="translate(17.408331574777677,58.68997428461918) scale(1,1)" fill="#fff" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="700">35</text></g><g transform="translate(118.6992680593361,-35.10313250443633)">
+      <rect width="24.477193840326635" height="70.20626500887266" rx="7" fill="#526b80" stroke="#081b2a" stroke-width="1.5"/>
+      <rect width="24.477193840326635" height="70.20626500887266" rx="7" fill="url(#a7gloss)"/>
+      <rect width="24.477193840326635" height="70.20626500887266" rx="7" fill="url(#a7rim)"/>
+      <path d="M4.650666829662061 5v60.20626500887266M19.826527010664574 5v60.20626500887266" stroke="#fff" opacity=".13"/>
+      <text x="0" y="0" transform="translate(12.238596920163317,35.10313250443633) scale(1,1)" fill="#fff" text-anchor="middle" dominant-baseline="central" font-size="9.990691363398625" font-weight="700">2.5</text></g>
+    </g></svg>
+  <text x="360" y="318" font-size="15" fill="#bbd2d5">Load on each side (lb)</text>
+  <text x="360" y="352" font-size="24" font-weight="bold" fill="#fff">2 x 45 + 35 + 2.5</text>
+  <text x="360" y="398" font-size="17" fill="#c4d9dc">45 lb bar  /  127.5 lb per side  /  8 plates</text>
+</svg>

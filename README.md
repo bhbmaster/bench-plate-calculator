@@ -1,8 +1,64 @@
-# Bench plate calculator
+# Platewise | Bench plate calculator
 
-Use `--plan` to find the smallest set of plates to buy for every 5 lb step from the empty bar to a goal. For a single lift, omit `--plan` to minimize the plates loaded from a rack. All totals include the bar. Both sides use the same sizes and counts.
+Choose a **single-file app** or a **Python terminal calculator**. Both use whole-rack counts, match the plates on both sides, and include the empty bar in every weight. The example rack makes 104 weights from 45 to 560 lb, with 576 balanced setups.
 
-## Quick start
+- **Browser** - [Download index.html](https://raw.githubusercontent.com/bhbmaster/bench-plate-calculator/main/index.html) and open the saved file in a modern browser. If the link displays code, use Save As or the download button on [the file page](index.html). All CSS, JavaScript and graphics are inline. No install, build or network connection is needed to run it.
+- **Terminal** - See [CLI quick start](#cli-quick-start) for calculations, JSON, CSV and graphs.
+
+![A setup card exported from the app for 300 lb, with two 45s, a 35 and a 2.5 on each side](examples/300-lb.svg)
+
+## Use the app
+
+Start with **My rack**. Change the counts or paste `45:6,35:2,25:4,10:4,5:6,2.5:2` and choose **Apply to list**, then **Save rack**. Count both sides. An odd plate stays off the bar until it has a match. Choose the exercise and set the empty bar weight separately.
+
+| View | What to try |
+|---|---|
+| Calculator | Type a weight, press + or - to jump between reachable totals, or select a bar in the chart. Pick a setup to change the barbell. The download icon saves the current loading diagram as SVG. |
+| Rack overview | Toggle between the number of setups and the fewest plates. **Full report** saves a self-contained, printable HTML file with both charts, all combinations and a minimum setup diagram for each total. Racks with over 500 weights use text for the load lists. |
+| All combinations | Filter by one or more totals such as `225, 300`. Switch between all recipes, tied minimums and diagrams. Print the filtered list or export the entire rack as CSV or JSON. |
+| Buy plates | Enter goals such as `225, 300`. Each goal gets all minimum sets covering every 5 lb step from the bare bar. Select any tied set to update its loading guide and CSV. My rack sets purchase limits for this mode. |
+| Training plan | Set your working weights, set and rep targets, jump, days, start date and ready sessions per jump. Switch between weight milestones and individual visits. Export a CSV or tentative calendar (.ics). |
+| Workout log | Record, edit or remove a workout or skip. Track actual weights by date and export a CSV. Each exercise has its own history and plan. |
+
+### Example training block
+
+For **125 to 225 lb on bench press**, the initial example uses three sets of five, Monday and Thursday, and four Ready visits before each 5 lb increase. With no repeats or cancellations, 20 increases take 80 successful visits. Visit 81 is the first attempt at the goal, roughly 40 weeks after the first workout. These are editable assumptions. Progress varies, and the calendar cannot predict when you will be ready.
+
+- **Ready** counts when you complete the planned sets and reps at the planned weight with good form and 1 or 2 reps to spare. Enter the fewest reps completed across working sets. Log the goal as Ready to complete the block.
+- **Repeat** restarts the ready count at that load. A different weight or missed sets or reps also restarts the count.
+- **Skip date** moves the next visit without adding weight or resetting your count. Past unlogged dates fall away. The next visit uses your selected weekdays on or after today, the start date, and the day after the latest entry.
+- The plan replays one entry per date from its start date. Choose a fresh start date for a new block. The last jump is shortened when needed. Calendar downloads are snapshots. Remove old events before importing a revised schedule.
+
+**Plates for this plan** solves two separate problems for the exact working weights, including the start and goal. One list starts from scratch. The other credits your existing plates, including unmatched singles. It searches additional physical plate counts in ascending order, breaking ties by purchased weight. Any size listed in My rack may be purchased, even at zero on hand. The setup table switches between your rack plus additions and the minimum set. For 2.5 lb increases, add 1.25 lb plates to the list.
+
+The example bench progression needs no additional plates with the default rack. From scratch, one 12-plate solution is two 45s, two 25s, two 10s, four 5s and two 2.5s. For a single 225 lb lift with a 45 lb bar, just four 45s suffice.
+
+### Bar weights and nutrition
+
+An exercise does not determine the weight of the equipment. Read the marking or weigh the empty bar. Confirm the sleeve space and equipment rating separately.
+
+| Equipment | Examples |
+|---|---|
+| Straight bar for bench, squat, row, press or deadlift | 45 lb power bar or 20 kg (about 44.1 lb) |
+| Lighter Olympic bar | 15 kg (about 33.1 lb) |
+| EZ curl bar | 15 to 30 lb, with some rackable bars at 35 lb |
+| Trap bar | The Rogue TB-2 weighs 60 lb |
+
+The Olympic presets round to 44 and 33 lb for the quarter-pound input scale. The rack and training loads are in lb. Body weight accepts lb or kg. See [REP's bar guide](https://repfitness.com/blogs/guides/barbell-size-guide), [Rogue curl bars](https://www.roguefitness.com/weightlifting-bars-plates/barbells/specialty-barbells/curl-barbells) and [Rogue TB-2](https://www.roguefitness.com/rogue-tb-2-trap-bar).
+
+For healthy exercising adults, the planner shows 1.4 to 2.0 g of total daily protein per kg and a reference target of 1.6 g/kg. At 80 kg this gives 112 to 160 g per day with 128 g as the reference. It applies on rest days too. Protein intake cannot guarantee a strength outcome. Follow your clinician's guidance for medical restrictions, recovery or a prescribed diet.
+
+Sources include [ISSN on protein](https://pubmed.ncbi.nlm.nih.gov/28642676/), [Morton et al. on resistance training and lean mass](https://bjsm.bmj.com/content/52/6/376), [ACSM on progression](https://pubmed.ncbi.nlm.nih.gov/19204579/) and [ACSM's 2026 guidance](https://acsm.org/resistance-training-guidelines-update-2026/). The example schedule and the number of Ready visits are app settings.
+
+### Privacy and limits
+
+The app keeps the rack, body weight, plans and logs in this browser's local storage when available. **Back up data** saves a plain JSON file for **Restore** on another device. Keep it private. Browser storage for local files can vary. Make a backup before moving or replacing the HTML file, clearing data or switching browsers. If local storage is unavailable, back up before closing the page.
+
+For a stable local address, you can serve the directory with `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000/). Reuse the same address and port.
+
+The browser accepts up to 14 distinct sizes, 100 plates per size, 10,000 lb of plates and 50,000 balanced setups. Training blocks support up to 200 jumps and 2,000 visits before the goal. The purchase search stops after 350,000 branches or 100 additional plates and reports the limit instead of claiming an unverified minimum.
+
+## CLI quick start
 
 Run these commands from the project directory with Python 3.10 or newer. Calculations and CSV exports use only the standard library.
 
@@ -23,6 +79,44 @@ The default bar weighs 45 lb. These counts cover the entire rack.
 |---|---:|---:|---:|---:|---:|---:|
 | Plates available | 6 | 2 | 4 | 4 | 6 | 2 |
 | Matched pairs | 3 | 1 | 2 | 2 | 3 | 1 |
+
+
+## Generate a whole report
+
+Install Matplotlib once for the graphs. Use a new folder for each run to keep old diagram pages separate.
+
+```bash
+python3 -m pip install "matplotlib>=3.6"
+
+# Every reachable weight and every setup, with paginated minimum setup diagrams.
+python3 bench_plates.py --plates "45:6,35:2,25:4,10:4,5:6,2.5:2" --report rack-report
+
+# Both shopping lists, all tied sets in JSON and a side-by-side loading guide.
+python3 bench_plates.py --plan 225 300 --report purchase-report
+
+# A 30 lb curl bar, including a pair of 1.25 lb microplates.
+python3 bench_plates.py --bar 30 --plates "10:4,5:4,2.5:2,1.25:2" --report curls
+```
+
+The rack report includes `combinations.csv`, `loads.json`, `overview.png` and `barbells-001.png` onward, with up to 12 weights per page. A purchase report includes `loading-guide.csv`, `purchases.json`, `loading-guide.png` and `minimum-purchase.png`. Explicit output flags override the corresponding report defaults. An explicit `--graph` draws just the chosen targets instead of paginating every weight.
+
+## JSON and cross-checks
+
+```bash
+# Machine-readable output on stdout.
+python3 bench_plates.py --json -
+python3 bench_plates.py --plan 225 300 --json -
+
+# Write a JSON file alongside normal terminal output.
+python3 bench_plates.py 225 300 --all --json loads.json
+
+# Run the tests with Node.js 18+ and Python 3.10+.
+node --test test_parity.mjs
+```
+
+All arrays use descending `sizes_lb` order. Top-level `counts` cover both sides. In loading mode, `loads[].per_side` contains every per-side count vector for that total. In purchase mode, `plans[].kits[].counts` counts the whole set and `through_lb` gives its continuous coverage. A dash after `--json` suppresses normal text for piping.
+
+The tests execute the JavaScript embedded in the app and compare it with the Python process. They compare parsed JSON, byte-for-byte CSV, all 104 default purchase goals, odd counts, gaps, quarter-pound plates and invalid inputs. Extra tests cover the browser-only training, nutrition, shopping, log and export logic using a small DOM adapter. No npm packages or Matplotlib are required for the test suite.
 
 ## Find every combination for a rack
 
@@ -103,7 +197,7 @@ For a 35 lb bar, the following rack makes 155 lb with a 45, a 10 and a 5 per sid
 python3 bench_plates.py 155 --bar 35 --plates "45:2,25:2,10:4,5:4,2.5:2"
 ```
 
-With the default rack, running without targets shows 225 and 300 lb. With a custom rack or bar it shows the minimum and maximum attainable totals. Weight inputs support half-pound increments. An odd leftover plate cannot form a pair. Limits reflect plate inventory only.
+With the default rack, running without targets shows 225 and 300 lb. With a custom rack or bar it shows the minimum and maximum attainable totals. Weight inputs support quarter-pound increments. An odd leftover plate cannot form a pair. Limits reflect plate inventory only.
 
 ### Check an unreachable target
 
@@ -155,6 +249,8 @@ python3 -m pip install "matplotlib>=3.6"
 | `--graph` | A drawing of the loaded bar for each target | A loading guide for every 5 lb step |
 | `--overview` | Minimum plates loaded and number of setups at each weight | Minimum plates to own for continuous coverage up to each weight |
 | `--csv` | Every reachable weight and setup | One loading recipe per step for each selected purchase |
+| `--json` | All per-side vectors in order | Every tied minimum set with coverage limits |
+| `--report` | CSV, JSON, overview and diagrams for all weights | CSV, JSON, purchase chart and loading guide |
 
 ### Draw the bar and chart an existing rack
 
@@ -220,7 +316,7 @@ For example, two pairs of 45s make a 225 lb lift with a 45 lb bar, but they leav
 ## How the loading calculation works
 
 1. **Required weight per side.** Subtract the bar from the target and divide by two. For 300 lb, each side needs `(300 - 45) / 2 = 127.5` lb.
-2. **All setups and attainable weights.** For a size with `n` plates, each side can take any count from zero through `n // 2`. Use `itertools.product` over these ranges. For each count vector, compute `total = bar + 2 * sum(size * count)`, then group vectors by total. Integer half-pound units keep comparisons exact. Swapping the order of plates on a sleeve counts as the same setup.
+2. **All setups and attainable weights.** For a size with `n` plates, each side can take any count from zero through `n // 2`. Use `itertools.product` over these ranges. For each count vector, compute `total = bar + 2 * sum(size * count)`, then group vectors by total. Integer quarter-pound units keep comparisons exact. Swapping the order of plates on a sleeve counts as the same setup.
 3. **Minimum number of plates.** For each target, sort its group by the sum of its per-side counts. Twice the smallest sum is the minimum on the whole bar. Equal minima prefer the setup with more of the heaviest plate, then the next heaviest. The CSV marks every tied minimum. Checking all feasible setups handles cases where trying the heaviest plate first leaves an impossible remainder.
 4. **Combination counts and limits.** A group's length is the number of ways to make its weight. The smallest and largest keys in the mapping give the empty-bar and fully loaded totals. For the default rack, the product of the six range lengths is `4 * 2 * 3 * 3 * 4 * 2 = 576` setups. They produce 104 distinct weights from 45 to 560 lb.
 5. **Graphs.** `--graph` draws one bar per target using its minimum setup and labels each physical plate. `--overview` plots the minimum plate count and number of combinations against each attainable total. The CSV uses the same groups and records the per-side count of every size.

@@ -1,30 +1,33 @@
 #!/usr/bin/env python3
-"""Find balanced bench press setups and plot the results. Python 3.10+."""
+"""Find balanced barbell setups and plot the results. Python 3.10+."""
 import argparse
 import csv
 import itertools
+import json
 from collections import defaultdict
 from fractions import Fraction
 from pathlib import Path
 
-# A weight of 1 in the calculation represents half a pound.
+# Quarter-pound precision includes 1.25 lb microplates.
+SCALE = 4
 DEFAULT_PLATES = "45:6,35:2,25:4,10:4,5:6,2.5:2"
-STEP = 10  # A 5 lb change in total weight, in half-pound units.
+STEP = 5 * SCALE
 
 
 def units(value):
-    """Parse a nonnegative weight in pounds into integer half-pound units."""
+    """Parse a nonnegative weight in pounds into integer quarter-pound units."""
     try:
-        doubled = 2 * Fraction(value)
-        if doubled < 0 or doubled.denominator != 1:
+        scaled = SCALE * Fraction(value)
+        if scaled < 0 or scaled.denominator != 1:
             raise ValueError
     except (ValueError, ZeroDivisionError):
-        raise argparse.ArgumentTypeError("Use a nonnegative weight in 0.5 lb increments.") from None
-    return int(doubled)
+        raise argparse.ArgumentTypeError("Use a nonnegative weight in 0.25 lb increments.") from None
+    return int(scaled)
 
 
 def pounds(value):
-    return f"{value // 2}.5" if value % 2 else str(value // 2)
+    whole, part = divmod(value, SCALE)
+    return str(whole) + ("", ".25", ".5", ".75")[part]
 
 
 def inventory(spec):
@@ -113,6 +116,30 @@ def write_csv(path, sizes, groups):
                                  describe(sizes, v), *v])
 
 
+def json_report(bar, plates, *, groups=None, options=None):
+    """Use the same size order for all vectors, including tied purchase choices."""
+    report = {"bar_lb": bar / SCALE, "sizes_lb": [s / SCALE for s in plates],
+              "counts": list(plates.values())}
+    if groups is not None:
+        report["loads"] = [{"total_lb": w / SCALE, "per_side": choices}
+                           for w, choices in groups.items()]
+    if options is not None:
+        report["plans"] = [
+            {"goal_lb": goal / SCALE,
+             "kits": [{"counts": [rack.get(size, 0) for size in plates],
+                       "through_lb": coverage(bar, rack) / SCALE} for rack in kits]}
+            for goal, kits in options.items()]
+    return report
+
+
+def emit_json(path, report):
+    data = json.dumps(report, separators=(",", ":"))
+    if str(path) == "-":
+        print(data)
+    else:
+        path.write_text(data + "\n", encoding="utf-8")
+
+
 def plotting():
     try:
         import matplotlib
@@ -133,7 +160,7 @@ def target_graph(path, bar, sizes, groups, targets):
     half_width = 3.1 + max(2, longest)
     fig, axes = plt.subplots(len(targets), 1, figsize=(max(7.6, half_width*1.02), 1.0+1.65*len(targets)), squeeze=False)
     fig.subplots_adjust(top=1-.77/fig.get_figheight(), bottom=.07, left=.06, right=.94, hspace=.22)
-    fig.suptitle("Minimum plates for each bench press", x=.06, y=.97, ha="left", weight="bold", fontsize=17, color="#172f38")
+    fig.suptitle("Minimum plates for each lift", x=.06, y=.97, ha="left", weight="bold", fontsize=17, color="#172f38")
     fig.text(.06, 1-.56/fig.get_figheight(), f"{pounds(bar)} lb bar included in each total. Plate labels are in pounds.", color="#465e68", fontsize=10)
     for ax, weight in zip(axes[:, 0], targets):
         v = groups[weight][0]
@@ -159,7 +186,7 @@ def target_graph(path, bar, sizes, groups, targets):
 def overview_graph(path, groups):
     """Chart minimum physical plate count and number of setups for every total."""
     plt = plotting()
-    xs = [w/2 for w in groups]
+    xs = [w/SCALE for w in groups]
     series = ([2*sum(vectors[0]) for vectors in groups.values()],
               [len(vectors) for vectors in groups.values()])
     fig, axes = plt.subplots(2, 1, figsize=(9.2,5.8), sharex=True, layout="constrained")
@@ -169,7 +196,7 @@ def overview_graph(path, groups):
         ax.set_ylim(bottom=-.7)
         ax.grid(axis="y",alpha=.2)
         ax.spines[["right","top"]].set_visible(False)
-    axes[-1].set_xlabel("Total bench weight including bar (lb)")
+    axes[-1].set_xlabel("Total weight including bar (lb)")
     fig.savefig(path,dpi=180,facecolor="white")
     plt.close(fig)
 
@@ -187,7 +214,7 @@ def plan_graph(path, bar, plans):
     ax.set(xlim=(0, width), ylim=(height, 0))
     ax.axis("off")
     ink, dim = "#142f43", "#435b6c"
-    ax.text(.28, .39, "Bench press loading guide", fontsize=18, color=ink, weight="bold")
+    ax.text(.28, .39, "Barbell loading guide", fontsize=18, color=ink, weight="bold")
     ax.text(.28, .71, f"Totals include a {pounds(bar)} lb bar. Match both sides.",
             fontsize=10.5, color=dim)
     ax.text(.28, 1.65, "Total (lb)", fontsize=10, weight="bold", color=ink)
@@ -228,13 +255,13 @@ def purchase_graph(path, bar, choices, goals):
     fig, ax = plt.subplots(figsize=(8.6, 4.1), layout="constrained")
     ax.set_title("Minimum plates to buy for every 5 lb step", loc="left",
                  color="#142f43", fontsize=15, weight="bold", pad=14)
-    ax.step([w/2 for w in weights], counts, where="post", color="#146d67", lw=2)
-    ax.scatter([w/2 for w in weights], counts, s=16, color="#146d67")
+    ax.step([w/SCALE for w in weights], counts, where="post", color="#146d67", lw=2)
+    ax.scatter([w/SCALE for w in weights], counts, s=16, color="#146d67")
     for goal in goals:
         n = sum(choices[goal][0].values())
-        ax.scatter(goal/2, n, s=52, color="#b44b16", zorder=3)
+        ax.scatter(goal/SCALE, n, s=52, color="#b44b16", zorder=3)
         near_start = goal < bar + (weights[-1] - bar) / 3
-        ax.annotate(f"{pounds(goal)} lb, {n} plates", (goal/2, n),
+        ax.annotate(f"{pounds(goal)} lb, {n} plates", (goal/SCALE, n),
                     xytext=(5 if near_start else -5, 10), textcoords="offset points",
                     ha="left" if near_start else "right",
                     weight="bold", color="#953b12")
@@ -260,15 +287,19 @@ def plan_purchases(args, parser):
     steps = range(args.bar, goals[-1] + STEP, STEP)
     options = minimum_racks(args.bar, args.plates, steps if args.overview else goals)
     plans = {goal: options[goal][0] for goal in goals}
-    for goal, rack in plans.items():
-        print(f"{pounds(args.bar)} to {pounds(goal)} lb: {sum(rack.values())} plates minimum.")
-        kits = options[goal] if args.all else [rack]
-        for kit in kits:
-            if not kit:
-                print("  Bare bar.")
-                continue
-            print(f"  Buy {describe(kit, kit.values())} lb (both sides combined). "
-                  f"Full coverage through {pounds(coverage(args.bar, kit))} lb.")
+    if args.json:
+        emit_json(args.json, json_report(args.bar, args.plates,
+                                         options={g: options[g] for g in goals}))
+    if args.json != Path("-"):
+        for goal, rack in plans.items():
+            print(f"{pounds(args.bar)} to {pounds(goal)} lb: {sum(rack.values())} plates minimum.")
+            kits = options[goal] if args.all else [rack]
+            for kit in kits:
+                if not kit:
+                    print("  Bare bar.")
+                    continue
+                print(f"  Buy {describe(kit, kit.values())} lb (both sides combined). "
+                      f"Full coverage through {pounds(coverage(args.bar, kit))} lb.")
     if args.csv:
         with args.csv.open("w", newline="", encoding="utf-8") as output:
             writer = csv.writer(output)
@@ -285,6 +316,21 @@ def plan_purchases(args, parser):
         purchase_graph(args.overview, args.bar, options, goals)
 
 
+def set_report_paths(args, parser):
+    """Choose predictable report names without changing explicit output paths."""
+    if not args.report:
+        return
+    try:
+        args.report.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        parser.error(f"Cannot create report directory: {exc}")
+    args.csv = args.csv or args.report / ("loading-guide.csv" if args.plan else "combinations.csv")
+    args.json = args.json or args.report / ("purchases.json" if args.plan else "loads.json")
+    args.overview = args.overview or args.report / ("minimum-purchase.png" if args.plan else "overview.png")
+    if args.plan:
+        args.graph = args.graph or args.report / "loading-guide.png"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("targets", nargs="*", type=units, help="Total weights in lb (default: 225 300)")
@@ -295,7 +341,12 @@ def main():
     parser.add_argument("--csv", type=Path, metavar="FILE", help="Export all setups or each step of the selected plans")
     parser.add_argument("--graph", type=Path, metavar="FILE", help="Draw bar setups or a loading guide in plan mode")
     parser.add_argument("--overview", type=Path, metavar="FILE", help="Plot counts for all totals or minimum purchases in plan mode")
+    parser.add_argument("--json", type=Path, metavar="FILE",
+                        help="Export every setup or all tied minimum kits. Use - for JSON stdout.")
+    parser.add_argument("--report", type=Path, metavar="DIR",
+                        help="Write CSV, JSON, overview and loading diagrams into a directory")
     args = parser.parse_args()
+    set_report_paths(args, parser)
     if args.plan:
         plan_purchases(args, parser)
         return
@@ -309,17 +360,26 @@ def main():
         if w not in groups:
             nearest = min(groups, key=lambda total: abs(total-w))
             parser.error(f"{pounds(w)} lb is unavailable. Nearest attainable total: {pounds(nearest)} lb.")
-    print(f"{len(groups)} weights from {pounds(min(groups))} to {pounds(max(groups))} lb; {sum(map(len, groups.values()))} balanced setups.")
-    for w in targets:
-        choices = groups[w]
-        print(f"{pounds(w)} lb: {2*sum(choices[0])} plates minimum; each side (lb): {describe(args.plates, choices[0])}; {len(choices)} setup(s).")
-        if args.all:
-            for v in choices:
-                print(f"  {2*sum(v):2} plates | {describe(args.plates, v)} per side")
+    if args.json:
+        emit_json(args.json, json_report(args.bar, args.plates, groups=groups))
+    if args.json != Path("-"):
+        print(f"{len(groups)} weights from {pounds(min(groups))} to {pounds(max(groups))} lb; {sum(map(len, groups.values()))} balanced setups.")
+        for w in targets:
+            choices = groups[w]
+            print(f"{pounds(w)} lb: {2*sum(choices[0])} plates minimum; each side (lb): {describe(args.plates, choices[0])}; {len(choices)} setup(s).")
+            if args.all:
+                for v in choices:
+                    print(f"  {2*sum(v):2} plates | {describe(args.plates, v)} per side")
     if args.csv:
         write_csv(args.csv, args.plates, groups)
     if args.graph:
         target_graph(args.graph, args.bar, args.plates, groups, targets)
+    elif args.report:
+        # Paginate the full range to keep images readable and within plotting limits.
+        weights = list(groups)
+        for i in range(0, len(weights), 12):
+            path = args.report / f"barbells-{1 + i // 12:03}.png"
+            target_graph(path, args.bar, args.plates, groups, weights[i:i+12])
     if args.overview:
         overview_graph(args.overview, groups)
 
