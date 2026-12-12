@@ -2,6 +2,7 @@
 
 Choose a **single-file app** or a **Python terminal calculator**. Both use whole-rack counts, match the plates on both sides, and include the empty bar in every weight. The example rack makes 104 weights from 45 to 560 lb, with 576 balanced setups.
 
+- **Live app** - [Open Weight range](https://platewise.energetickangaroo16.chatgpt.site/#range) to explore the full rack without setting a goal.
 - **Browser** - [Download index.html](https://raw.githubusercontent.com/bhbmaster/bench-plate-calculator/main/index.html) and open the saved file in a modern browser. If the link displays code, use Save As or the download button on [the file page](index.html). All CSS, JavaScript and graphics are inline. No install, build or network connection is needed to run it.
 - **Terminal** - See [CLI quick start](#cli-quick-start) for calculations, JSON, CSV and graphs.
 
@@ -16,9 +17,14 @@ Start with **My rack**. Change the counts or paste `45:6,35:2,25:4,10:4,5:6,2.5:
 | Calculator | Type a weight, press + or - to jump between reachable totals, or select a bar in the chart. Pick a setup to change the barbell. The download icon saves the current loading diagram as SVG. |
 | Rack overview | Toggle between the number of setups and the fewest plates. **Full report** saves a self-contained, printable HTML file with both charts, all combinations and a minimum setup diagram for each total. Racks with over 500 weights use text for the load lists. |
 | All combinations | Filter by one or more totals such as `225, 300`. Switch between all recipes, tied minimums and diagrams. Print the filtered list or export the entire rack as CSV or JSON. |
-| Buy plates | Enter goals such as `225, 300`. Each goal gets all minimum sets covering every 5 lb step from the bare bar. Select any tied set to update its loading guide and CSV. My rack sets purchase limits for this mode. |
+| Weight range / All combinations | **Use full range** starts checked. Expand any reachable total or select a chart bar to see every setup. Tap a setup to see it on the barbell. Uncheck the box to set an upper limit. CSV and JSON follow the displayed range. |
+| Weight range / Minimum set | See the fewest plates to own for every 5 lb step from the bare bar. Uncheck **Use full range** to compare goals such as `225, 300`. Select any tied set to update its loading guide and CSV. My rack sets purchase limits for this mode. |
 | Training plan | Set your working weights, set and rep targets, jump, days, start date and ready sessions per jump. Switch between weight milestones and individual visits. Export a CSV or tentative calendar (.ics). |
 | Workout log | Record, edit or remove a workout or skip. Track actual weights by date and export a CSV. Each exercise has its own history and plan. |
+
+Both views recalculate when you change the bar or the rack. Submitting a blank field restores the full range. Entering 1000 lb with the example rack uses its 560 lb maximum. In **All combinations**, a 300 lb limit shows 52 weights and 288 setups. The full range shows 104 weights and 576 setups.
+
+A rack can have gaps. For example, a 45 lb bar with four 45 lb plates reaches 45, 135 and 225 lb. **All combinations** includes all three. **Minimum set** stops at the bar because the first 5 lb step is unavailable.
 
 ### Example training block
 
@@ -123,6 +129,21 @@ The tests execute the JavaScript embedded in the app and compare it with the Pyt
 The default rack makes **104 weights from 45 to 560 lb** in 5 lb steps, with **576 balanced setups**. The two ways to load 65 lb, for example, are one 10 or two 5s on each side.
 
 ### Print the full range in the terminal
+
+Use `--max` to discover the maximum automatically. It works with sparse racks and custom bars.
+
+```bash
+# One minimum recipe for every reachable weight.
+python3 bench_plates.py --max
+
+# Every combination at every weight.
+python3 bench_plates.py --max --all --plates "45:6,35:2,25:4,10:4,5:6,2.5:2"
+
+# Minimum set covering every 5 lb step through the last continuous weight.
+python3 bench_plates.py --plan --max --csv loading-guide.csv
+```
+
+Use explicit targets instead of `--max` when you want to choose specific weights.
 
 Bash and Zsh expand `{45..560..5}` into a list of targets. The following command spells out the default inventory. In `--plates`, each entry is `weight:quantity` for **both sides combined**.
 
@@ -245,6 +266,7 @@ python3 -m pip install "matplotlib>=3.6"
 
 | Option | Loading mode | Purchase mode (`--plan`) |
 |---|---|---|
+| `--max` | Select every reachable total | Use the highest continuous 5 lb goal |
 | `--all` | Every setup for the requested lifts | Every minimum-count purchase for each goal |
 | `--graph` | A drawing of the loaded bar for each target | A loading guide for every 5 lb step |
 | `--overview` | Minimum plates loaded and number of setups at each weight | Minimum plates to own for continuous coverage up to each weight |

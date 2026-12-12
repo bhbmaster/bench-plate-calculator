@@ -122,6 +122,31 @@ details[open]>summary{margin-bottom:10px}
 #toast{position:fixed;bottom:19px;left:50%;transform:translateX(-50%);background:#10262b;color:white;padding:12px 16px;box-shadow:0 2px 15px #0002;z-index:9;border-radius:10px;max-width:90%;width:max-content}
 .metric{background:#f0f9f5;border:1px solid #d1eee3;border-radius:13px;padding:16px}
 .metric b{font-size:30px;letter-spacing:-.04em}
+.range-toggle{display:flex;align-items:center;gap:12px;padding:13px 15px;border-radius:12px;background:var(--pale);color:var(--green);font-size:16px;cursor:pointer}
+.range-toggle input{flex:none;width:21px;height:21px;padding:0;margin:0;cursor:pointer}
+.range-toggle small{display:block;font-size:14px;font-weight:400;color:#365e55}
+.range-toggle:has(input:not(:checked)){background:var(--bg);color:var(--ink)}
+.range-fields{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.range-fields label{flex:1 1 175px;font-size:14px}
+.range-fields button{min-height:46px}
+.weight-row{border-top:1px solid var(--line)}
+.weight-row summary{display:grid;grid-template-columns:minmax(58px,1fr) 4fr auto 16px;align-items:center;gap:10px;padding:14px 3px;color:var(--ink);margin:0;font-size:15px}
+.weight-row summary::-webkit-details-marker{display:none}
+.weight-row summary:hover,.weight-row[open] summary{color:var(--green)}
+.weight-row[open] summary .icon{transform:rotate(90deg)}
+.weight-row .best-recipe{font-size:14px;color:var(--sub);font-weight:450}
+.weight-row .variants{display:grid;gap:6px;padding:0 2px 12px}
+.weight-row .choice{min-height:45px;font-size:13px}
+.weight-row .choice>span:last-child{white-space:nowrap}
+@media(max-width:530px){
+ .weight-row summary{font-size:14px;gap:6px;grid-template-columns:56px minmax(0,1fr) auto 15px}
+ .weight-row .pill{padding:3px 7px}
+ .range-toggle{font-size:15px;gap:10px;padding:12px}
+}
+@media print{
+ .weight-row .choice{display:flex;min-height:0;padding:3px}
+ .weight-row .plate{color:var(--ink);background:transparent}
+}
 .daygrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .daygrid label{display:block;text-align:center;cursor:pointer;padding:9px 0;border:1px solid #ccdadd;border-radius:8px}
 .daygrid label:has(:checked){color:#fff;background:var(--green);border-color:var(--green)}
@@ -414,7 +439,7 @@ const $=id=>document.getElementById(id);
 const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
  calc:'M2 12h20M6 4v16M3 7v10M18 4v16M21 7v10',
- buy:'M2 4h3l3 12h11l3-9H6M10 20h.1M18 20h.1',
+ buy:'M3 20h18M5 16v-4M10 16V8M15 16V4M20 16V9',
  plan:'M3 18l7-8 4 4 7-9M14 5h7v7',
  log:'M7 4H4v18h16V4h-3M9 2h6v4H9zM8 11h8m-8 5h6',
  rack:'M3 6h10m4 0h4M3 18h4m4 0h10M13 4v4h4V4zM7 16v4h4v-4zM3 12h4m4 0h10M7 10v4h4v-4z',
@@ -445,7 +470,7 @@ const exercises={
  trap:['Trap bar deadlift',60,150,240,5],front:['Front squat',45,95,155,5],
  hip:['Hip thrust',45,135,225,5],custom:['Custom lift',45,45,95,5]
 };
-const menus={calc:['Calculator','Plate calculator'],buy:['Buy plates','Plate shopping list'],plan:['Training plan','Training plan'],log:['Workout log','Workout log']};
+const menus={calc:['Calculator','Plate calculator'],buy:['Weight range','Weight range'],plan:['Training plan','Training plan'],log:['Workout log','Workout log']};
 const storageKey='platewise-v1';
 function defaults(k){
   const [,bar,start,goal,jump]=exercises[k];
@@ -497,7 +522,8 @@ const title=()=>exercise()==='custom'?data.custom:exercises[exercise()][0];
 const plan=()=>data.plans[exercise()]??=defaults(exercise());
 const historyForLift=()=>data.logs[exercise()]??=[];
 const current=()=>forecast(plan(),historyForLift(),today());
-let rack=inventory(data.spec),groups,tab='calc',target=225,choice=0,metric='ways',view='all',page=0,filter='',goals=[225,300],kitIndex={},useKit=false,scheduleView='steps';
+let rack=inventory(data.spec),groups,tab='calc',target=225,choice=0,metric='ways',view='all',page=0,filter='',kitIndex={},useKit=false,scheduleView='steps';
+let fullRange=true,continuousMax,customGoals=[],rangeView='all',rangeNotice='';
 let curves=[],shownRows=[],purchaseInfo,training,toastTimer;
 const fmt=n=>n.toLocaleString('en-US');
 const kitText=(sizes,v)=>sizes.map((s,i)=>v[i]?`${v[i]} x ${s} lb`:'').filter(Boolean).join(', ')||'No plates';
@@ -541,7 +567,19 @@ function resetLift(){
   let through=p.bar;
   const available=new Set(groups.map(g=>g.total_lb));
   while(available.has(through+5)) through+=5;
-  goals=[...new Set([p.goal,p.goal+75].map(x=>Math.min(through,p.bar+Math.floor((x-p.bar)/5)*5)))];
+  continuousMax=through;
+  fullRange=true;customGoals=[];rangeNotice='';
+}
+function toggleFullRange(checked){
+  fullRange=checked;
+  rangeNotice='';kitIndex={};
+  if(!fullRange&&!customGoals.length){
+    const p=plan();
+    const examples=[p.goal,p.goal+75].map(w=>Math.min(continuousMax,p.bar+Math.floor((w-p.bar)/5)*5));
+    customGoals=rangeView==='minimum'?[...new Set(examples)]:[groups.at(-1).total_lb];
+  }
+  render();
+  $('fullRange').focus({preventScroll:true});
 }
 let artId=0;
 function barArt(v,bar=plan().bar){
@@ -678,7 +716,10 @@ function drawChart(c,id,output){
     return p[0];
   }
   root.onpointermove=at;root.onpointerleave=()=>tip.hidden=true;
-  if(c.action) root.onclick=e=>{const weight=at(e);selectWeight(weight);$('hero').scrollIntoView({block:'center'})};
+  if(c.action) root.onclick=e=>{
+    const weight=at(e);
+    if(c.action==='range') return openWeight(groups.findIndex(g=>g.total_lb===weight));
+    selectWeight(weight);$('hero').scrollIntoView({block:'center'})};
 }
 function saveChart(i){
   const src=$('chart'+i).firstElementChild.cloneNode(true),c=curves[i];
@@ -788,17 +829,139 @@ function rackReport(){
 }
 
 
-function exportLoads(){
+function exportLoads(selected=groups){
   const rows=[['total_lb','plates_total','is_minimum','per_side_lb',...rack.sizes.map(s=>s+'_lb_count_per_side')]];
-  for(const g of groups) for(const v of g.per_side) rows.push([g.total_lb,2*sum(v),sum(v)===sum(g.per_side[0])?'True':'False',recipe(v),...v]);
+  for(const g of selected) for(const v of g.per_side) rows.push([g.total_lb,2*sum(v),sum(v)===sum(g.per_side[0])?'True':'False',recipe(v),...v]);
   csv('combinations',rows);
 }
-function purchasePage(){
+
+function rangePage(){
+  const bar=plan().bar,max=groups.at(-1).total_lb;
+  const minimum=rangeView==='minimum';
+  const limit=minimum?continuousMax:max;
+  const goals=fullRange?[limit]:customGoals;
+  const end=goals.at(-1);
+  const form=`<section class="card stack tight">
+    <div class="split wrap">
+      ${segment('rangeView',[['all','All combinations'],['minimum','Minimum set']],rangeView)}
+      ${btn('rack',icon('rack')+' Edit rack','ghost')}
+    </div>
+    <form id="goalForm" class="stack tight">
+      <label class="range-toggle">
+        <input type="checkbox" id="fullRange" ${fullRange?'checked':''}>
+        <span>Use full range (${bar} - ${limit} lb)
+        <small>${minimum?'Cover every 5 lb step from the bar.':'Include every balanced setup.'} ${fullRange?'Uncheck to set a limit.':'Check to remove the limit.'}</small></span>
+      </label>
+      ${fullRange?'':`<div class="range-fields">${field(minimum?'Goals in lb, separated by commas':'Upper limit (lb)','goals',customGoals.join(', '),`placeholder="Up to ${limit}" ${minimum?'':'inputmode="decimal"'}`,'text')}
+      <button type="submit" class="primary">${minimum?'Compare goals':'Apply limit'}</button></div>`}
+      <div class="error" id="goalError" role="alert"></div>
+    </form>
+    ${rangeNotice?note(escapeHtml(rangeNotice)):''}
+    ${minimum&&limit<max?note(`Your rack reaches ${max} lb. Continuous 5 lb steps stop at ${limit} lb because ${limit+5} lb is unavailable. Choose All combinations for every reachable weight.`,'warning'):''}
+  </section>`;
+  if(minimum) return form+purchasePage(goals);
+  const selected=rangeLoads();
+  const n=sum(selected.map(g=>g.per_side.length));
+  const rows=selected.map(({total_lb:w,per_side:ways},i)=>`<details class="weight-row" id="weight-${i}" data-index="${i}">
+    <summary>
+      <span>${w} lb</span>
+      <span class="best-recipe">${recipe(ways[0])}</span>
+      ${pill(ways.length+(ways.length===1?' setup':' setups'))}
+      ${icon('next')}
+    </summary>
+    <div class="variants"></div>
+  </details>`).join('');
+  return form+`<section class="card">
+    <div class="split wrap"><h2>Reachable weights</h2>${exportsBar()}</div>
+    ${stats([[bar+' - '+end+' lb','Range'],[fmt(selected.length),'Weights'],[fmt(n),'Combinations']])}
+    ${chart(selected.map(g=>[g.total_lb,g.per_side.length]),'Combinations','bars',[end],'range','Select a bar to see its setups')}
+  </section>
+  <section class="card stack tight" id="rangeList">
+    <div class="split wrap"><h2>Plates per side</h2>
+      <div class="actions">${n<=1500?btn('expandWeights','Expand all','ghost','id="expandWeights"'):''}
+      ${btn('jumpWeight:'+(selected.length-1),'Go to '+end+' lb','ghost')}</div>
+    </div>
+    <p class="small nospace">Each row shows the fewest plates per side in lb. Expand it for every combination. Select a setup to see the barbell.</p>
+    <div>${rows}</div>
+  </section>`;
+}
+function populateWeight(row){
+  const box=row.querySelector('.variants');
+  if(box.childElementCount) return;
+  const {total_lb:w,per_side:ways}=groups[+row.dataset.index];
+  box.innerHTML=ways.map((v,i)=>btn('load:'+w+':'+i,
+    chips(v)+`<span>${sum(v)*2} plates ${icon('calc')}</span>`,'choice',
+    `aria-label="View ${w} lb with ${recipe(v)} per side, ${sum(v)*2} plates total"`)).join('');
+}
+function openWeight(index){
+  const row=$('weight-'+index);
+  populateWeight(row);
+  row.open=true;
+  row.scrollIntoView({block:'center'});
+  row.querySelector('summary').focus({preventScroll:true});
+}
+function expandWeights(open){
+  for(const row of document.querySelectorAll('.weight-row')){
+    if(open) populateWeight(row);
+    row.open=open;
+  }
+  if($('expandWeights')) $('expandWeights').textContent=open?'Collapse all':'Expand all';
+}
+function rangeLoads(){
+  return fullRange?groups:groups.filter(g=>g.total_lb<=customGoals.at(-1));
+}
+function changeRangeView(mode){
+  if(mode===rangeView) return;
+  rangeView=mode;
+  rangeNotice='';
+  if(fullRange) customGoals=[];
+  else{
+    const last=customGoals.at(-1);
+    if(mode==='all') customGoals=[last];
+    else if(last>continuousMax || (last-plan().bar)%5!==0){
+      fullRange=true;
+      customGoals=[continuousMax];
+      rangeNotice='Showing the full 5 lb range. Your previous limit falls outside these steps.';
+    }
+  }
+  kitIndex={};render();
+}
+function applyGoals(){
+  const raw=$('goals')?.value?.trim()||'';
+  const minimum=rangeView==='minimum';
+  const limit=minimum?continuousMax:groups.at(-1).total_lb;
   const bar=plan().bar;
-  const input=`<section class="card stack"><div><h2>Every 5 lb from the bar</h2>
-    <p class="small nospace" style="margin-top:6px">Find the fewest plates to own for every step, starting at ${bar} lb. My rack sets the available sizes and maximum counts. Each goal is a separate shopping list.</p></div>
-    <form id="goalForm" class="row wrap" style="align-items:end">${field('Goals in lb, separated by commas','goals',goals.join(', '),'required','text')}${btn('applyGoals','Compare goals','primary')}${btn('rack',icon('rack')+' Edit rack')}</form></section>`;
-  try{purchaseInfo=purchases(bar,rack,goals)}catch(err){return input+note(escapeHtml(err.message),'warning')}
+  let notice='';
+  try{
+    if(!raw) fullRange=true;
+    else{
+      const values=raw.split(',').map(v=>Number(v.trim()));
+      check(values.length<=(minimum?8:1),minimum?'Compare up to eight goals at once.':'Enter one upper limit in lb.');
+      check(raw.split(',').every(v=>v.trim())&&values.every(w=>Number.isFinite(w)&&w>=bar),`Enter a weight of at least ${bar} lb.`);
+      const capped=values.map(w=>Math.min(w,limit));
+      if(values.some(w=>w>limit)) notice=`The maximum is ${limit} lb. Showing results up to that weight.`;
+      if(minimum){
+        check(capped.every(w=>(w-bar)%5===0),`Choose goals in 5 lb steps starting at ${bar} lb.`);
+      }else{
+        const best=groups.findLast(g=>g.total_lb<=capped[0]).total_lb;
+        if(best!==capped[0]) notice=`${capped[0]} lb is unavailable. Showing weights through ${best} lb.`;
+        capped[0]=best;
+      }
+      const parsed=[...new Set(capped)].sort((a,b)=>a-b);
+      fullRange=parsed.length===1&&parsed[0]===limit;
+      if(!fullRange) customGoals=parsed;
+    }
+  }catch(e){
+    $('goalError').textContent=e.message;
+    return;
+  }
+  rangeNotice=notice;kitIndex={};render();
+}
+
+
+function purchasePage(goals){
+  const bar=plan().bar;
+  purchaseInfo=purchases(bar,rack,goals);
   const {plans,series}=purchaseInfo;
   const lists=plans.map(({goal_lb:g,kits})=>{
     const k=kits[kitIndex[g]||0],n=sum(k.counts);
@@ -808,7 +971,8 @@ function purchasePage(){
     return {g,k,n,kits,steps};
   });
   purchaseInfo.lists=lists;
-  return input+`<div class="grid optional">${lists.map(({g,k,n,kits})=>`<section class="card stack">
+  return `<div class="small">Fewest plates to own for every 5 lb step. Each goal has its own shopping list, limited by My rack.</div>
+   <div class="${lists.length===1?'stack':'grid optional'}">${lists.map(({g,k,n,kits})=>`<section class="card stack">
    <div class="split"><h2>${g} lb goal</h2>${pill(n+' plates')}</div>
    <div class="stack tight">${kits.map((kit,i)=>btn('kit:'+g+':'+i,
      `<div class="stack" style="gap:7px">${chips(kit.counts)}<span class="small">${dot(kit.counts,rack.sizes)} lb of plates / through ${kit.through_lb} lb</span></div>`+
@@ -1084,7 +1248,7 @@ function render(){
   $('head').innerHTML=`<h1>${menus[tab][1]}</h1>
     <div class="actions"><select id="exercise" aria-label="Exercise">${options(Object.entries(exercises).map(([k,v])=>[k,k==='custom'?escapeHtml(data.custom):v[0]]),exercise())}</select>
     ${btn('bar',icon('calc')+plan().bar+' lb bar', '', 'title="Change bar weight"')}</div>`;
-  $('content').innerHTML=({calc:calcPage,buy:purchasePage,plan:planPage,log:logPage})[tab]();
+  $('content').innerHTML=({calc:calcPage,buy:rangePage,plan:planPage,log:logPage})[tab]();
   if(tab==='calc'){
     resultRows();
     const selected=$('choices').querySelector('.sel');
@@ -1105,13 +1269,14 @@ function printResults(){
     page=oldPage;
     if(body.length) $('rows').innerHTML=body.join('');
     window.print();resultRows();
+  }else if(tab==='buy'&&rangeView==='all'){
+    if(sum(rangeLoads().map(g=>g.per_side.length))>1500){toast('Reduce the upper limit or export CSV to see every setup.');return}
+    const closed=document.querySelectorAll('.weight-row:not([open])');
+    const prev=$('expandWeights').textContent;
+    expandWeights(true);window.print();
+    for(const row of closed) row.open=false;
+    $('expandWeights').textContent=prev;
   }else window.print();
-}
-function applyGoals(){
-  const parsed=$('goals').value.split(',').map(v=>number(v,0,10500));
-  check(parsed.length<=8,'Compare up to eight goals at once.');
-  purchases(plan().bar,rack,parsed);
-  goals=[...new Set(parsed)].sort((a,b)=>a-b);kitIndex={};render();
 }
 function act(el){
   const [name,arg,second]=el.dataset.do.split(':');
@@ -1127,8 +1292,17 @@ function act(el){
     case 'fullReport':rackReport();break;
     case 'svg':saveChart(+arg);break;
     case 'print':printResults();break;
-    case 'csv':tab==='calc'?exportLoads():exportPurchases();break;
-    case 'json':json(tab==='calc'?'loads':'purchases',report(plan().bar,rack,tab==='calc'?null:goals));break;
+    case 'csv':
+      if(tab==='calc') exportLoads();
+      else if(rangeView==='all') exportLoads(rangeLoads());
+      else exportPurchases();
+      break;
+    case 'json':{
+      const base={bar_lb:plan().bar,sizes_lb:rack.sizes,counts:rack.counts};
+      if(tab==='buy'&&rangeView==='minimum') json('purchases',{...base,plans:purchaseInfo.plans});
+      else json('loads',{...base,loads:tab==='calc'?groups:rangeLoads()});
+      break;
+    }
     case 'close':$('modal').close();break;
     case 'rack':showRack();break;
     case 'defaultRack':rackRows(defaultSpec);$('spec').value=defaultSpec;break;
@@ -1150,7 +1324,9 @@ function act(el){
     }
     case 'help':guide();break;
     case 'bar':changeBar();break;
-    case 'applyGoals':applyGoals();break;
+    case 'rangeView':changeRangeView(arg);break;
+    case 'jumpWeight':openWeight(+arg);break;
+    case 'expandWeights':expandWeights(el.textContent==='Expand all');break;
     case 'includeSizes':includeSizes();break;
     case 'kit':kitIndex[arg]=+second;render();break;
     case 'unit':data.unit=arg;save();$('body').closest('section').outerHTML=nutrition();break;
@@ -1191,8 +1367,13 @@ document.addEventListener('submit',e=>{
     }
   }catch(err){fail(err)}
 });
+document.addEventListener('toggle',e=>{
+  const row=e.target;
+  if(row.open&&row.classList.contains('weight-row')&&row.isConnected) populateWeight(row);
+},true);
 document.addEventListener('input',e=>{
   const input=e.target;
+  if(input.id==='goals') $('goalError').textContent='';
   if(input.id==='filter'){filter=input.value;page=0;resultRows()}
   if(input.id==='target') input.style.width=Math.max(2,input.value.length+.25)+'ch';
   if(input.id==='body'){
@@ -1208,6 +1389,7 @@ document.addEventListener('change',async e=>{
       if(!input.value){input.value=target;return}
       selectWeight(+input.value);
     }
+    if(input.id==='fullRange') toggleFullRange(input.checked);
     if(input.id==='exercise'){data.exercise=input.value;resetLift();save();render()}
     if(input.id==='preset'&&input.value!=='') $('bar').value=input.value;
     if(input.id==='status'){
@@ -1227,6 +1409,8 @@ document.addEventListener('keydown',e=>{
 });
 let timer;
 window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>curves.forEach((c,i)=>drawChart(c,i)),70)});
+// A shared link opens the range for the visitor's own rack.
+if(window.location?.hash==='#range') tab='buy';
 resetLift();render();save();
 </script>
 </body>

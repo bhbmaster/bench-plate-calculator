@@ -4,6 +4,8 @@ import argparse
 import csv
 import itertools
 import json
+import os
+import sys
 from collections import defaultdict
 from fractions import Fraction
 from pathlib import Path
@@ -277,11 +279,11 @@ def purchase_graph(path, bar, choices, goals):
 
 
 def plan_purchases(args, parser):
-    goals = sorted(set(args.targets or [units("225"), units("300")]))
+    limit = coverage(args.bar, args.plates)
+    goals = [limit] if args.max_range else sorted(set(args.targets or [units("225"), units("300")]))
     for goal in goals:
         if goal < args.bar or (goal - args.bar) % STEP:
             parser.error("Each goal must be the bar weight plus a multiple of 5 lb.")
-    limit = coverage(args.bar, args.plates)
     if goals[-1] > limit:
         parser.error(f"This inventory covers every 5 lb step only through {pounds(limit)} lb.")
     steps = range(args.bar, goals[-1] + STEP, STEP)
@@ -337,6 +339,8 @@ def main():
     parser.add_argument("--bar", type=units, default="45", metavar="LB", help="Bar weight in lb (default: 45)")
     parser.add_argument("--plates", type=inventory, default=DEFAULT_PLATES, metavar="LB:COUNT,...", help="Whole-rack counts")
     parser.add_argument("--plan", action="store_true", help="Minimize plates to buy for every 5 lb step through each target")
+    parser.add_argument("--max", dest="max_range", action="store_true",
+                        help="Select every reachable total, or the last continuous 5 lb step with --plan")
     parser.add_argument("--all", action="store_true", help="Print all setups or all minimum purchases in plan mode")
     parser.add_argument("--csv", type=Path, metavar="FILE", help="Export all setups or each step of the selected plans")
     parser.add_argument("--graph", type=Path, metavar="FILE", help="Draw bar setups or a loading guide in plan mode")
@@ -346,12 +350,14 @@ def main():
     parser.add_argument("--report", type=Path, metavar="DIR",
                         help="Write CSV, JSON, overview and loading diagrams into a directory")
     args = parser.parse_args()
+    if args.max_range and args.targets:
+        parser.error("Use --max alone or supply explicit targets.")
     set_report_paths(args, parser)
     if args.plan:
         plan_purchases(args, parser)
         return
     groups = enumerate_loads(args.bar, args.plates)
-    targets = args.targets
+    targets = list(groups) if args.max_range else args.targets
     if not targets:
         standard_rack = args.plates == inventory(DEFAULT_PLATES) and args.bar == units("45")
         targets = [units("225"), units("300")] if standard_rack else [min(groups), max(groups)]
@@ -385,4 +391,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+        sys.stdout.flush()
+    except BrokenPipeError:
+        # Readers such as head can close a long --max listing early.
+        with open(os.devnull, "w") as sink:
+            os.dup2(sink.fileno(), sys.stdout.fileno())
+        raise SystemExit(1) from None

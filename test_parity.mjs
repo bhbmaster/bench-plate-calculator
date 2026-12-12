@@ -127,16 +127,16 @@ test('minimum top-ups agree with exhaustive small-rack search',()=>{
 
 // Run the actual page templates, events and exports against a minimal DOM adapter.
 // This is a logic/markup check, not a browser layout or screenshot test.
-function ui(){
+function ui(hash=""){
   const elements=new Map(),listeners={},saved=new Map();
   const get=id=>{
     if(!elements.has(id)) elements.set(id,{id,style:{},clientWidth:800,dataset:{},
-      scrollIntoView(){},querySelector(){return null},showModal(){this.open=true},close(){this.open=false}});
+      scrollIntoView(){},focus(){},querySelector(){return null},showModal(){this.open=true},close(){this.open=false}});
     return elements.get(id);
   };
   const context=vm.createContext({TextEncoder,
     document:{getElementById:get,querySelector(){return {textContent:html.split('<style>')[1].split('</style>')[0]}},addEventListener(k,f){listeners[k]=f}},
-    window:{addEventListener(){},scrollTo(){}},setTimeout(){},clearTimeout(){},
+    window:{location:{hash},addEventListener(){},scrollTo(){}},setTimeout(){},clearTimeout(){},
     localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)}
   });
   const run=code=>vm.runInContext(code,context);
@@ -150,6 +150,12 @@ test('page reports match real CLI CSV and JSON in both modes',()=>{
   const path=join(dir,'result.csv');
   for(const [tab,args] of [['calc',[]],['buy',['--plan','225','300']]]){
     click('tab:'+tab);
+    if(tab==='buy'){
+      click('rangeView:minimum');
+      run('toggleFullRange(false)');
+      get('goals').value='225, 300';
+      run('applyGoals()');
+    }
     assert.match(get('chart0').innerHTML,/<svg/);
     const py=JSON.parse(cli([...args,'--csv',path,'--json','-']));
     click('csv');
@@ -215,4 +221,80 @@ test('restored local data keeps each lift separate and exported diagrams show th
   assert.equal(run('historyForLift().length'),0);
   await listeners.change({target:{id:'exercise',value:'bench'}});
   assert.equal(run('historyForLift()[0].note'),'Good form');
+});
+
+test('Weight range defaults to every setup and agrees with terminal reports',()=>{
+  const {get,run,click}=ui('#range');
+  const page=get('content').innerHTML;
+  assert.match(page,/id="fullRange" checked/);
+  assert.match(page,/Use full range \(45 - 560 lb\)/);
+  assert.equal(page.match(/class="weight-row"/g).length,104);
+  assert.match(page,/>576<\/strong>/);
+  const box={};
+  const row={dataset:{index:36},querySelector:()=>box};
+  run('populateWeight')(row);
+  assert.equal(box.innerHTML.match(/data-do="load:225:/g).length,7);
+  const all=cli(['--max','--all']);
+  assert.equal(all,cli([...Array.from({length:104},(_,i)=>String(45+i*5)),'--all']));
+  for(const mode of ['all','minimum']){
+    click('rangeView:'+mode);
+    const file=join(dir,mode+'.csv');
+    const expected=JSON.parse(cli(['--max',...(mode==='all'?[]:['--plan']),'--csv',file,'--json','-']));
+    click('json');assert.deepEqual(JSON.parse(run('result.text')),expected);
+    click('csv');assert.equal(run('result.text'),readFileSync(file,'utf8'));
+    assert.equal(run('result.text').trim().split('\n').length,mode==='all'?577:105);
+  }
+});
+
+test('checkbox, custom limits, blank and oversized input in both views',async()=>{
+  const {click,get,run,listeners}=ui();
+  const toggle=checked=>listeners.change({target:{id:'fullRange',checked}});
+  const submit=value=>{
+    get('goals').value=value;
+    listeners.submit({target:{id:'goalForm'},preventDefault(){}});
+  };
+  click('tab:buy');
+  for(const mode of ['all','minimum']){
+    click('rangeView:'+mode);
+    await toggle(false);
+    submit('300');
+    assert.equal(run('fullRange'),false);
+    click('json');
+    const report=JSON.parse(run('result.text'));
+    if(mode==='all'){
+      assert.equal(report.loads.length,52);assert.equal(report.loads.at(-1).total_lb,300);
+      click('csv');assert.ok(run('result.text').trim().split('\n').at(-1).startsWith('300,'));
+      submit('227');assert.equal(run('rangeLoads().at(-1).total_lb'),225);
+    }else{
+      assert.equal(report.plans[0].goal_lb,300);
+      submit('225, 300');assert.equal(run('purchaseInfo.plans.length'),2);
+    }
+    await toggle(true);assert.equal(run('fullRange'),true);
+    await toggle(false);submit('   ');assert.equal(run('fullRange'),true);
+    await toggle(false);submit('1000');
+    assert.equal(run('fullRange'),true);
+    assert.match(get('content').innerHTML,/maximum is 560 lb/);
+    await toggle(false);submit('abc');
+    assert.match(get('goalError').textContent,/at least 45 lb/);
+    await toggle(true);
+  }
+});
+
+test('gaps and microplates keep the real maximum distinct from 5 lb coverage',async()=>{
+  const {click,get,run,listeners}=ui();
+  click('tab:buy');
+  for(const [spec,max,continuous] of [['45:5',225,45],['2.5:2,1.25:2',52.5,50],['10:1',45,45]]){
+    run('rack=inventory('+JSON.stringify(spec)+');resetLift();render()');
+    click('rangeView:all');
+    assert.ok(get('content').innerHTML.includes('Use full range (45 - '+max+' lb)'));
+    click('json');assert.deepEqual(JSON.parse(run('result.text')),JSON.parse(cli(['--plates',spec,'--max','--json','-'])));
+    click('rangeView:minimum');
+    assert.equal(run('purchaseInfo.plans[0].goal_lb'),continuous);
+    click('json');assert.deepEqual(JSON.parse(run('result.text')),JSON.parse(cli(['--plan','--plates',spec,'--max','--json','-'])));
+  }
+  click('rangeView:all');
+  run('rack=inventory(defaultSpec)');
+  await listeners.change({target:{id:'exercise',value:'curl'}});
+  assert.match(get('content').innerHTML,/Use full range \(30 - 545 lb\)/);
+  assert.throws(()=>execFileSync(process.env.PYTHON||'python3',['bench_plates.py','--max','300'],{cwd:here,stdio:'pipe'}));
 });
