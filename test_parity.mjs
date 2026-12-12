@@ -127,16 +127,16 @@ test('minimum top-ups agree with exhaustive small-rack search',()=>{
 
 // Run the actual page templates, events and exports against a minimal DOM adapter.
 // This is a logic/markup check, not a browser layout or screenshot test.
-function ui(hash=""){
+function ui(hash="",search=""){
   const elements=new Map(),listeners={},saved=new Map();
   const get=id=>{
     if(!elements.has(id)) elements.set(id,{id,style:{},clientWidth:800,dataset:{},
-      scrollIntoView(){},focus(){},querySelector(){return null},showModal(){this.open=true},close(){this.open=false}});
+      scrollIntoView(){},focus(){},setAttribute(k,v){this[k]=v},querySelector(){return null},showModal(){this.open=true},close(){this.open=false}});
     return elements.get(id);
   };
-  const context=vm.createContext({TextEncoder,
-    document:{getElementById:get,querySelector(){return {textContent:html.split('<style>')[1].split('</style>')[0]}},addEventListener(k,f){listeners[k]=f}},
-    window:{location:{hash},addEventListener(){},scrollTo(){}},setTimeout(){},clearTimeout(){},
+  const context=vm.createContext({TextEncoder,URLSearchParams,
+    document:{documentElement:{dataset:{}},getElementById:get,querySelector(){return {textContent:html.split('<style>')[1].split('</style>')[0]}},addEventListener(k,f){listeners[k]=f}},
+    window:{location:{hash,search},addEventListener(){},scrollTo(){}},setTimeout(){},clearTimeout(){},
     localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)}
   });
   const run=code=>vm.runInContext(code,context);
@@ -223,7 +223,7 @@ test('restored local data keeps each lift separate and exported diagrams show th
   assert.equal(run('historyForLift()[0].note'),'Good form');
 });
 
-test('Weight range defaults to every setup and agrees with terminal reports',()=>{
+test('All Combos defaults to every setup and agrees with terminal reports',()=>{
   const {get,run,click}=ui('#range');
   const page=get('content').innerHTML;
   assert.match(page,/id="fullRange" checked/);
@@ -297,4 +297,126 @@ test('gaps and microplates keep the real maximum distinct from 5 lb coverage',as
   await listeners.change({target:{id:'exercise',value:'curl'}});
   assert.match(get('content').innerHTML,/Use full range \(30 - 545 lb\)/);
   assert.throws(()=>execFileSync(process.env.PYTHON||'python3',['bench_plates.py','--max','300'],{cwd:here,stdio:'pipe'}));
+});
+
+test('work, comparison and session energy match the CLI in lb and kg',()=>{
+  const work=ui().run('workReport');
+  // Normalize cross-realm objects and allow insignificant floating-point differences.
+  const plain=obj=>JSON.parse(JSON.stringify(obj,(_,x)=>typeof x==='number'?+x.toPrecision(12):x));
+  const compare=(result,...args)=>assert.deepEqual(plain(result),
+    plain(JSON.parse(cli(['--work', ...args, '--json','-']))));
+  const base=work(225);
+  compare(base,'225');
+  assert.ok(Math.abs(base.work.joules_per_rep-457.58855756)<1e-7);
+  assert.equal(base.work.volume_lb,5400);
+  const extended=work(225,18,8,3,125,{minutes:30,body_kg:80,mets:3.5});
+  compare(extended,'225','--travel','18','--reps','8','--sets','3','--compare','125',
+    '--session','30','--body-kg','80','--mets','3.5');
+  assert.equal(extended.session.gross_kcal,140);
+  assert.equal(extended.work.joules_total,base.work.joules_total);
+  compare(work(52.5,12.5,10,4,null,{minutes:45,body_kg:180*.45359237,mets:6}),
+    '52.5','--travel','12.5','--reps','10','--sets','4','--session','45','--body-lb','180','--mets','6');
+});
+
+test('warm-up uses reachable totals and strips plates from the outside in',()=>{
+  const warmup=ui().run('warmupReport');
+  for(const [bar,s,goal,expected] of [
+    [45,spec,225,[45,90,135,180,200,225]],
+    [45,'45:5',225,[45,135,225]],
+    [30,'10:2,5:2,2.5:2,1.25:2',57.5,[30,32.5,45,50,57.5]],
+    [45,spec,45,[45]]
+  ]){
+    const available=inventory(s);
+    const result=JSON.parse(JSON.stringify(warmup(bar,available,goal)));
+    assert.deepEqual(result,JSON.parse(cli(['--bar',String(bar),'--plates',s,'--warmup',String(goal),'--json','-'])));
+    assert.deepEqual(result.warmup.map(row=>row.total_lb),expected);
+    assert.equal(result.warmup.at(-1).percent,100);
+    const sleeve=[];
+    for(const row of result.warmup){
+      for(const size of row.remove_lb) assert.equal(sleeve.pop(),size);
+      sleeve.push(...row.add_lb);
+      assert.deepEqual(sleeve,available.sizes.flatMap((s,i)=>Array(row.per_side[i]).fill(s)));
+      assert.equal(bar+2*sum(sleeve),row.total_lb);
+      assert.ok(row.per_side.every((n,i)=>2*n<=available.counts[i]));
+    }
+    if(s===spec&&goal===225){
+      const swap=result.warmup.find(row=>row.total_lb===200);
+      assert.deepEqual(swap.remove_lb,[2.5,10,10]);
+      assert.deepEqual(swap.add_lb,[25,5,2.5]);
+    }
+  }
+});
+
+test('invalid work inputs and unreachable warm-up targets are rejected',()=>{
+  const {run}=ui(),work=run('workReport'),warmup=run('warmupReport');
+  for(const [calculate,args] of [
+    [()=>work(225,0),['--work','225','--travel','0']],
+    [()=>work(225,18,1.5),['--work','225','--reps','1.5']],
+    [()=>warmup(45,rack,227),['--warmup','227']]
+  ]){
+    assert.throws(calculate);
+    assert.equal(spawnSync(process.env.PYTHON||'python3',['bench_plates.py',...args],{cwd:here}).status,2);
+  }
+});
+
+test('dark links, guides and theme switching preserve form state and private data',()=>{
+  const {get,run,click,listeners}=ui('#energy','?theme=dark');
+  assert.equal(run('document.documentElement.dataset.theme'),'dark');
+  assert.equal(get('themeBtn')['aria-label'],'Switch to light mode');
+  assert.match(get('workPanel').innerHTML,/457\.59 J/);
+  const input=(id,value)=>listeners.input({target:{id,value}});
+  input('sessionUnit','kg');input('sessionBody','80');
+  click('theme');
+  assert.equal(run('document.documentElement.dataset.theme'),'light');
+  assert.equal(run("localStorage.getItem('platewise-theme')"),'light');
+  assert.match(get('sessionPanel').innerHTML,/140 kcal/);
+  input('sessionUnit','lb');
+  assert.equal(get('sessionBody').value,176.37);
+  assert.equal(run('energyData().session.gross_kcal'),140);
+  click('backup');
+  assert.equal(JSON.parse(run('result.text')).kg,null);
+  assert.doesNotMatch(run('result.text'),/sessionBody|sessionKg|theme/);
+  input('sessionBody','');input('compareLb','');
+  assert.equal(run('Object.keys(energyData()).join()'),'work');
+  input('riseIn','0');
+  assert.match(get('workPanel').innerHTML,/warning/);
+  input('riseIn','21');
+  assert.match(get('workPanel').innerHTML,/Per rep/);
+  for(const tab of ['calc','buy','warmup','energy','plan','log']){
+    click('tab:'+tab);
+    assert.ok(get('guideText').textContent.length>50);
+    if(tab==='buy')assert.match(get('head').innerHTML,/All Combos/);
+  }
+  assert.equal(ui('#combos').run('tab'),'buy');
+});
+test('live UI exports match terminal CSV and JSON for warm-up and work',()=>{
+  const {get,run,click,listeners}=ui('#warmup');
+  const path=join(dir,'lift.csv');
+  const compareFiles=args=>{
+    const py=JSON.parse(cli([...args,'--csv',path,'--json','-']));
+    click('csv'); assert.equal(run('result.text'),readFileSync(path,'utf8'));
+    click('json'); assert.deepEqual(JSON.parse(run('result.text')),py);
+  };
+  click('stage:4');assert.match(get('content').innerHTML,/Step 5 of 6/);
+  compareFiles(['--warmup','225']);
+  click('liftEnergy');
+  compareFiles(['--work','225','--compare','125']);
+  const input=(id,value)=>listeners.input({target:{id,value}});
+  input('sessionUnit','kg');input('sessionBody','80');input('sessionMET','5');
+  compareFiles(['--work','225','--compare','125','--session','30','--body-kg','80','--mets','5']);
+  input('sessionBody','');input('compareLb','');input('liftReps','5');
+  compareFiles(['--work','225','--reps','5']);
+  run("historyForLift().push({weight:135,sets:2,reps:7,date:today(),status:'hold',note:''})");
+  click('tab:log');assert.match(get('content').innerHTML,/logEnergy:0/);
+  click('logEnergy:0');compareFiles(['--work','135','--reps','7','--sets','2']);
+});
+
+
+test('terminal help documents both tools and dark mode preserves machine output',()=>{
+  const usage=cli(['--help']);
+  for(const flag of ['--work','--travel','--compare','--warmup','--session','--body-kg','--body-lb','--mets','--dark','--report'])
+    assert.ok(usage.includes(flag));
+  for(const args of [['--work','225','--compare','125'],['--warmup','225']]){
+    assert.equal(cli([...args,'--json','-']),cli([...args,'--dark','--json','-']));
+  }
 });

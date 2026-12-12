@@ -2,7 +2,7 @@
 
 Choose a **single-file app** or a **Python terminal calculator**. Both use whole-rack counts, match the plates on both sides, and include the empty bar in every weight. The example rack makes 104 weights from 45 to 560 lb, with 576 balanced setups.
 
-- **Live app** - [Open Weight range](https://platewise.energetickangaroo16.chatgpt.site/#range) to explore the full rack without setting a goal.
+- **Live app** - [All Combos](https://platewise.energetickangaroo16.chatgpt.site/#combos) shows every reachable weight without a goal. Try [Warm-up](https://platewise.energetickangaroo16.chatgpt.site/#warmup) or [Energy in dark mode](https://platewise.energetickangaroo16.chatgpt.site/?theme=dark#energy).
 - **Browser** - [Download index.html](https://raw.githubusercontent.com/bhbmaster/bench-plate-calculator/main/index.html) and open the saved file in a modern browser. If the link displays code, use Save As or the download button on [the file page](index.html). All CSS, JavaScript and graphics are inline. No install, build or network connection is needed to run it.
 - **Terminal** - See [CLI quick start](#cli-quick-start) for calculations, JSON, CSV and graphs.
 
@@ -12,17 +12,21 @@ Choose a **single-file app** or a **Python terminal calculator**. Both use whole
 
 Start with **My rack**. Change the counts or paste `45:6,35:2,25:4,10:4,5:6,2.5:2` and choose **Apply to list**, then **Save rack**. Count both sides. An odd plate stays off the bar until it has a match. Choose the exercise and set the empty bar weight separately.
 
+Platewise follows your device's light or dark theme by default. Use the toggle in the header to save a preference on this device. A link with `?theme=dark` opens a dark preview. Older `#range` links still open **All Combos**.
+
 | View | What to try |
 |---|---|
-| Calculator | Type a weight, press + or - to jump between reachable totals, or select a bar in the chart. Pick a setup to change the barbell. The download icon saves the current loading diagram as SVG. |
-| Rack overview | Toggle between the number of setups and the fewest plates. **Full report** saves a self-contained, printable HTML file with both charts, all combinations and a minimum setup diagram for each total. Racks with over 500 weights use text for the load lists. |
-| All combinations | Filter by one or more totals such as `225, 300`. Switch between all recipes, tied minimums and diagrams. Print the filtered list or export the entire rack as CSV or JSON. |
-| Weight range / All combinations | **Use full range** starts checked. Expand any reachable total or select a chart bar to see every setup. Tap a setup to see it on the barbell. Uncheck the box to set an upper limit. CSV and JSON follow the displayed range. |
-| Weight range / Minimum set | See the fewest plates to own for every 5 lb step from the bare bar. Uncheck **Use full range** to compare goals such as `225, 300`. Select any tied set to update its loading guide and CSV. My rack sets purchase limits for this mode. |
+| Calculator | Enter a total, use + or - to step between reachable weights, or select a bar in the chart. Pick a setup, save its diagram as SVG or open **Warm-up** or **Energy** with that weight filled in. |
+| Calculator / Rack overview | Toggle between the number of setups and the fewest plates. **Full report** saves a printable HTML file with both charts, all combinations and a minimum setup diagram for each total. Racks with over 500 weights use text for the load lists. |
+| Calculator / All combinations | Filter by totals such as `225, 300`. Switch between all recipes, tied minimums and diagrams. Print the filtered list or export the entire rack as CSV or JSON. |
+| All Combos / All combinations | **Use full range** starts checked. Expand any reachable total or select a chart bar to see every setup. Tap a setup to see it on the barbell. Uncheck the box to set an upper limit. CSV and JSON follow the displayed range. |
+| All Combos / Minimum set | See the fewest plates to own for every 5 lb step from the bare bar. Uncheck **Use full range** to compare goals such as `225, 300`. Select any tied set to update its loading guide and CSV. My rack sets purchase limits for this mode. |
+| Warm-up | Pick a target you can load. Follow the [plate changes](#warm-up-loading-guide) on each side from the bare bar to that weight. |
+| Energy | Enter the total load, vertical rise, reps and sets. Compare [work per rep, set and lift volume](#energy-and-volume) for two loads. Optionally estimate calories for the whole session. |
 | Training plan | Set your working weights, set and rep targets, jump, days, start date and ready sessions per jump. Switch between weight milestones and individual visits. Export a CSV or tentative calendar (.ics). |
-| Workout log | Record, edit or remove a workout or skip. Track actual weights by date and export a CSV. Each exercise has its own history and plan. |
+| Workout log | Record, edit or remove a workout or skip. Open **Energy** from any non-skipped workout. Each exercise has its own history and plan. Export the log as CSV. |
 
-Both views recalculate when you change the bar or the rack. Submitting a blank field restores the full range. Entering 1000 lb with the example rack uses its 560 lb maximum. In **All combinations**, a 300 lb limit shows 52 weights and 288 setups. The full range shows 104 weights and 576 setups.
+Both **All Combos** views recalculate when you change the bar or rack. Submitting a blank field restores the full range. Entering 1000 lb with the example rack uses its 560 lb maximum. In **All combinations**, a 300 lb limit shows 52 weights and 288 setups. The full range shows 104 weights and 576 setups.
 
 A rack can have gaps. For example, a 45 lb bar with four 45 lb plates reaches 45, 135 and 225 lb. **All combinations** includes all three. **Minimum set** stops at the bar because the first 5 lb step is unavailable.
 
@@ -58,7 +62,9 @@ Sources include [ISSN on protein](https://pubmed.ncbi.nlm.nih.gov/28642676/), [M
 
 ### Privacy and limits
 
-The app keeps the rack, body weight, plans and logs in this browser's local storage when available. **Back up data** saves a plain JSON file for **Restore** on another device. Keep it private. Browser storage for local files can vary. Make a backup before moving or replacing the HTML file, clearing data or switching browsers. If local storage is unavailable, back up before closing the page.
+The app keeps the rack, training plan body weight, plans and logs in this browser's local storage when available. **Back up data** saves a plain JSON file for **Restore** on another device. Keep it private. The theme preference is stored separately and excluded from backups. Body weight entered in **Energy** stays in memory for the open page and is independent of your training plan. Energy exports can include body weight if you opt into the session estimate.
+
+Browser storage for local files can vary. Make a backup before moving or replacing the HTML file, clearing data or switching browsers. If local storage is unavailable, back up before closing the page.
 
 For a stable local address, you can serve the directory with `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000/). Reuse the same address and port.
 
@@ -66,9 +72,12 @@ The browser accepts up to 14 distinct sizes, 100 plates per size, 10,000 lb of p
 
 ## CLI quick start
 
-Run these commands from the project directory with Python 3.10 or newer. Calculations and CSV exports use only the standard library.
+Run these commands from the project directory with Python 3.10 or newer. Calculations, JSON and CSV use only the standard library. Plain text uses your terminal's colors. Add `--dark` for [dark chart exports](#dark-chart-exports).
 
 ```bash
+# See all options, units and examples.
+python3 bench_plates.py --help
+
 # Export every balanced setup for the default rack.
 python3 bench_plates.py --csv combinations.csv
 
@@ -77,6 +86,12 @@ python3 bench_plates.py 225 --all
 
 # Find the smallest set to buy for each goal.
 python3 bench_plates.py --plan 225 300
+
+# See which plates to change on the way to 225 lb.
+python3 bench_plates.py --warmup 225
+
+# Compare mechanical work for the same reps, sets and vertical travel.
+python3 bench_plates.py --work 125 --compare 225
 ```
 
 The default bar weighs 45 lb. These counts cover the entire rack.
@@ -86,6 +101,69 @@ The default bar weighs 45 lb. These counts cover the entire rack.
 | Plates available | 6 | 2 | 4 | 4 | 6 | 2 |
 | Matched pairs | 3 | 1 | 2 | 2 | 3 | 1 |
 
+## Warm-up loading guide
+
+Enter the final total including the bar. **Warm-up** and `--warmup` show which plates to change on each sleeve. You choose the stages to lift and how many reps to do.
+
+```bash
+# Default rack and a 45 lb bar.
+python3 bench_plates.py --warmup 225
+
+# Curl bar and a smaller rack.
+python3 bench_plates.py --warmup 75 --bar 25 --plates "10:4,5:2,2.5:2" --csv curls.csv
+```
+
+The guide starts at the empty bar. It rounds 40%, 60%, 80% and 90% of the final **total** down to reachable weights, skipping duplicates and anything at or below the bar. The final target must be reachable exactly. A bare-bar target produces one row.
+
+| Stage | Total | On each side, inside to outside (lb) | Changes on each side (lb) |
+|---|---:|---|---|
+| Bar | 45 lb | Empty | None |
+| 40% | 90 lb | 10 + 10 + 2.5 | Add 10, 10, 2.5 |
+| 60% | 135 lb | 45 | Remove 2.5, 10, 10 then add 45 |
+| 80% | 180 lb | 45 + 10 + 10 + 2.5 | Add 10, 10, 2.5 |
+| 90% | 200 lb | 45 + 25 + 5 + 2.5 | Remove 2.5, 10, 10 then add 25, 5, 2.5 |
+| 100% | 225 lb | 45 + 45 | Remove 2.5, 5, 25 then add 45 |
+
+Each row uses a minimum-plate setup, heaviest first. Keep all consecutive matching plates starting at the inside. Remove the rest from the outside in, then add the new plates heaviest first. At 200 lb the 2.5 comes off and goes back on because the plates behind it change.
+
+## Energy and volume
+
+[![Platewise in dark mode comparing work at 225 lb and 125 lb over three sets of eight](examples/platewise-dark.jpg)](https://platewise.energetickangaroo16.chatgpt.site/?theme=dark#energy)
+
+**Energy** and `--work` estimate how much work goes into raising the load. Enter the total weight, including the bar, and the vertical rise of the weight in one rep. For a curved path such as a curl, measure the height difference between the bottom and top. The calculation is independent of your rack.
+
+```bash
+# Three sets of eight at 125 lb and 225 lb, with the same rise.
+python3 bench_plates.py --work 125 --compare 225 --travel 18 --reps 8 --sets 3
+
+# A shorter rise, fractional load and no comparison.
+python3 bench_plates.py --work 52.5 --travel 12.5 --reps 10 --sets 4 --json -
+```
+
+| Load | Work per rep | Work per set | Work over 3 sets | Volume |
+|---:|---:|---:|---:|---:|
+| 125 lb | 254.22 J | 2,033.73 J | 6,101.18 J | 3,000 lb |
+| 225 lb | 457.59 J | 3,660.71 J | 10,982.13 J | 5,400 lb |
+
+The first example raises each load a cumulative 10.973 m over 24 reps. The [gravitational potential energy equation](https://openstax.org/books/college-physics-2e/pages/7-3-gravitational-potential-energy) gives positive work per rep in joules as `(lb * 0.45359237) * 9.80665 * (inches * 0.0254)`. Multiply by reps for one set, then by sets for the total. Volume is `lb * reps * sets`. This model excludes lowering the load and moving your body. The joules alone cannot determine calorie burn.
+
+`--work` and `--compare` accept 0.25 to 10,500 lb in quarter-pound increments. `--travel` defaults to 18 inches and must be positive, up to 200 inches. `--reps` and `--sets` default to 8 and 3 and each accept integers from 1 to 1,000.
+
+### Optional session calories
+
+Use the session estimate once for the entire workout, including breaks. Enter minutes and your body weight in either lb or kg. Choose the MET value that fits the overall session. A high effort for a single set can overstate the estimate for a session with long rests.
+
+```bash
+# 80 kg, 30 minutes, mixed lifts.
+python3 bench_plates.py --work 125 --session 30 --body-kg 80 --mets 3.5
+
+# 180 lb, 45 minutes, squats or deadlifts.
+python3 bench_plates.py --work 225 --session 45 --body-lb 180 --mets 5 --csv session.csv
+```
+
+The [Adult Compendium](https://pacompendium.com/conditioning-exercise/) lists 3.5 METs for mixed resistance exercises (default), 5 for squats or deadlifts and 6 for vigorous lifting. Using the [definition of a MET](https://pacompendium.com/), gross kcal are roughly `METs * body weight in kg * minutes / 60`. The first example gives 140 kcal including resting energy. This is a population estimate. It stays separate from per-rep work, and a comparison load never adds a second session.
+
+`--session` accepts 1 to 1,440 minutes. Supply exactly one of `--body-lb` or `--body-kg`, equivalent to 1 to 700 kg. `--mets` accepts 3.5, 5 or 6. Omit all session flags to calculate mechanical work without providing body weight.
 
 ## Generate a whole report
 
@@ -102,9 +180,17 @@ python3 bench_plates.py --plan 225 300 --report purchase-report
 
 # A 30 lb curl bar, including a pair of 1.25 lb microplates.
 python3 bench_plates.py --bar 30 --plates "10:4,5:4,2.5:2,1.25:2" --report curls
+
+# Each warm-up stage as a bar diagram, plus plate changes in CSV and JSON.
+python3 bench_plates.py --warmup 225 --report warmup-report
+
+# Chart cumulative work by completed set for both loads.
+python3 bench_plates.py --work 125 --compare 225 --report energy-report
 ```
 
 The rack report includes `combinations.csv`, `loads.json`, `overview.png` and `barbells-001.png` onward, with up to 12 weights per page. A purchase report includes `loading-guide.csv`, `purchases.json`, `loading-guide.png` and `minimum-purchase.png`. Explicit output flags override the corresponding report defaults. An explicit `--graph` draws just the chosen targets instead of paginating every weight.
+
+Warm-up reports contain `warmup.csv`, `warmup.json` and `warmup.png`. Energy reports use `work.csv`, `work.json` and `work.png`. If a session estimate is included, the CSV records it on the primary work row only. The graph shows joules.
 
 ## JSON and cross-checks
 
@@ -112,6 +198,8 @@ The rack report includes `combinations.csv`, `loads.json`, `overview.png` and `b
 # Machine-readable output on stdout.
 python3 bench_plates.py --json -
 python3 bench_plates.py --plan 225 300 --json -
+python3 bench_plates.py --warmup 225 --json -
+python3 bench_plates.py --work 125 --compare 225 --session 30 --body-kg 80 --json -
 
 # Write a JSON file alongside normal terminal output.
 python3 bench_plates.py 225 300 --all --json loads.json
@@ -120,9 +208,16 @@ python3 bench_plates.py 225 300 --all --json loads.json
 node --test test_parity.mjs
 ```
 
-All arrays use descending `sizes_lb` order. Top-level `counts` cover both sides. In loading mode, `loads[].per_side` contains every per-side count vector for that total. In purchase mode, `plans[].kits[].counts` counts the whole set and `through_lb` gives its continuous coverage. A dash after `--json` suppresses normal text for piping.
+A dash after `--json` suppresses normal text for piping. Plate count vectors follow descending `sizes_lb` order. Top-level `counts` cover both sides.
 
-The tests execute the JavaScript embedded in the app and compare it with the Python process. They compare parsed JSON, byte-for-byte CSV, all 104 default purchase goals, odd counts, gaps, quarter-pound plates and invalid inputs. Extra tests cover the browser-only training, nutrition, shopping, log and export logic using a small DOM adapter. No npm packages or Matplotlib are required for the test suite.
+| Mode | JSON fields |
+|---|---|
+| Loading | `loads[].per_side` contains every per-side count vector for that total. |
+| Purchase | `plans[].kits[].counts` counts the whole set. `through_lb` gives its continuous coverage. |
+| Warm-up | `target_lb` is the final load. Each `warmup` row includes the nominal `percent`, actual `total_lb` and one `per_side` count vector. `remove_lb` and `add_lb` list individual plate weights in the order to move them on each side. |
+| Energy | `work` and optional `comparison` contain `total_lb`, `travel_in`, `reps`, `sets`, `joules_per_rep`, `joules_per_set`, `joules_total`, `volume_lb` and `distance_m`. Optional `session` contains `minutes`, `body_kg`, `mets` and `gross_kcal`. |
+
+The tests execute the JavaScript embedded in the app and compare it with the Python process. They check parsed JSON, byte-for-byte CSV, all 104 default purchase goals, odd counts, gaps, quarter-pound plates and invalid inputs. They also check warm-up rounding and plate changes, work at two loads and session estimates in both weight units. Extra tests cover the browser-only training, nutrition, shopping, log and export logic using a small DOM adapter. No npm packages or Matplotlib are required for the test suite.
 
 ## Find every combination for a rack
 
@@ -273,6 +368,32 @@ python3 -m pip install "matplotlib>=3.6"
 | `--csv` | Every reachable weight and setup | One loading recipe per step for each selected purchase |
 | `--json` | All per-side vectors in order | Every tied minimum set with coverage limits |
 | `--report` | CSV, JSON, overview and diagrams for all weights | CSV, JSON, purchase chart and loading guide |
+
+Use **one** of `--plan`, `--warmup` or `--work`, or omit all three for loading mode. Positional targets, `--all`, `--max` and `--overview` apply only to loading and purchase modes. All modes support `--graph`, `--csv`, `--json` and `--report`.
+
+### Dark chart exports
+
+Charts default to a light background. Add `--dark` to any `--graph`, `--overview` or `--report` command for dark diagrams and charts in PNG, SVG or PDF. It applies to every page in a report. Plain text, CSV and JSON stay the same.
+
+```bash
+# Export a dark bar diagram and a dark overview of the rack.
+python3 bench_plates.py 225 300 --dark --graph bell.svg --overview over.svg
+
+# Compare the cumulative work at two weights.
+python3 bench_plates.py --work 125 --compare 225 --dark --graph work.png
+
+# Include both dark charts in the purchase report.
+python3 bench_plates.py --plan 225 300 --dark --report dark-plan
+```
+
+### Save a warm-up diagram or work chart
+
+```bash
+python3 bench_plates.py --warmup 225 --graph stages.svg --csv changes.csv
+python3 bench_plates.py --work 125 --compare 225 --graph work.png --csv work.csv
+```
+
+The first command draws the loaded bar at each stage. The second plots cumulative joules by completed set, with one line per load.
 
 ### Draw the bar and chart an existing rack
 

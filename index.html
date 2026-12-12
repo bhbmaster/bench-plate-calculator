@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10262b">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
 <title>Platewise | Barbell calculator and training log</title>
 <style>
 *{box-sizing:border-box}
@@ -63,7 +63,8 @@ nav{height:74px;gap:36px}
 .total{display:flex;align-items:center;justify-content:center;gap:24px;margin:5px auto 0}
 .total button{border-radius:50%;width:40px;height:40px;background:#ffffff09;border-color:#ffffff4d;color:white;padding:0}
 .total button:hover:not(:disabled){background:#ffffff25}
-.total input{width:3ch;background:none;text-align:center;border:0;padding:0;color:white;font-weight:700;font-size:55px;letter-spacing:-.05em;line-height:1.08}
+.total>div{display:flex;align-items:baseline;gap:5px}
+.total input{display:inline-block;width:3ch;background:none;text-align:center;border:0;padding:0;color:white;font-weight:700;font-size:55px;letter-spacing:-.05em;line-height:1.08}
 .total input:hover{background:#ffffff0a}
 .total span{color:var(--mint);font-weight:600;font-size:22px;letter-spacing:-.02em}
 .loadArt{width:100%;display:block;max-height:166px;overflow:visible;margin:auto}
@@ -183,7 +184,7 @@ footer button{font-size:13px}
  .charthead{align-items:flex-start;flex-wrap:wrap}
  .stats{gap:15px;justify-content:flex-start}.stat+.stat{padding-left:15px}
  .stat strong{font-size:22px}
- .head .actions{width:100%}.head select{flex:1;min-width:0;padding-right:9px}
+ .head .actions{width:100%}.head select{flex:1;min-width:0;padding-right:9px;font-size:16px}
  .choices{max-height:236px}
  .stack,.grid{gap:14px}
 }
@@ -220,18 +221,162 @@ footer button{font-size:13px}
  .hero{min-height:245px}.maincols,.sidecols{display:block}.scroller{overflow:visible}
  td,th{padding:4px 5px;font-size:10px}
 }
+
+:root{color-scheme:light}
+nav{gap:18px}
+.tabs{gap:5px}
+.tabs button{padding-inline:8px;white-space:nowrap}
+#themeBtn{margin-left:auto;flex-shrink:0}
+#rackBtn{margin-left:0;white-space:nowrap}
+.head{padding-bottom:11px}
+#guideText{margin:0 0 21px;color:var(--sub);max-width:92ch}
+.quick-tools{border-top:1px solid var(--line);padding:10px 0 0;margin-top:11px;gap:16px}
+.quick-tools button{font-size:14px}
+.warm-art strong{font-size:40px;letter-spacing:-.04em}
+.warm-art .herofoot b{font-size:16px}
+.stage-row{display:grid;grid-template-columns:135px minmax(0,1fr) minmax(0,1fr);padding:13px 16px;text-align:left;gap:14px}
+.stage-load{font-size:19px}
+.stage-load small{display:block;font-weight:500}
+.stage-swap{font-weight:500;color:var(--sub)}
+.energy-grid{grid-template-columns:minmax(300px,1fr) minmax(0,1.65fr);align-items:stretch}
+.work-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0 22px}
+.work-metrics div{display:grid;gap:2px;background:var(--bg);border-radius:12px;padding:13px 15px}
+.work-metrics div:last-child,.session-estimate{background:var(--pale);color:var(--green)}
+.work-metrics strong,.session-estimate strong{line-height:1.25;font-size:clamp(21px,2.35vw,29px);letter-spacing:-.045em;overflow-wrap:anywhere}
+.work-keys{font-size:14px;justify-content:flex-start}
+.work-keys .pill{margin-left:auto}
+.work-details{border-top:1px solid var(--line);padding-top:14px;margin-top:10px;font-weight:600;font-size:14px}
+.work-breakdown{margin-top:12px}
+.work-details span{color:var(--sub);padding:0 4px}
+.session-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:22px}
+.session-estimate{display:grid;gap:7px;align-content:center;border-radius:13px;padding:18px 22px}
+#sessionUnit{width:75px}
+#sessionBody,#sessionUnit{font-size:16px;font-weight:450}
+#sessionBody{flex:1}
+@media(max-width:1130px){
+ .tabs .icon{display:none}
+ nav{gap:12px}.tabs{gap:3px}
+ .tabs button{padding-inline:6px}
+}
+@media(max-width:945px){
+ nav{height:auto;flex-wrap:wrap;padding-top:12px;gap:7px}
+ .tabs{display:grid;order:3;grid-template-columns:repeat(6,1fr);flex-basis:100%;gap:0}
+ .tabs button{height:43px;padding:2px;white-space:normal}
+ .work-metrics{gap:6px}.work-metrics div{padding:12px 8px}
+ .stage-row{grid-template-columns:112px minmax(0,1fr) minmax(0,1fr)}
+}
+@media(max-width:780px){
+ .session-grid,.energy-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+ #guideText{font-size:14px;margin-bottom:15px}
+ .stage-row{grid-template-columns:105px minmax(0,1fr);gap:7px;padding:12px}
+ .stage-load{grid-row:span 2}
+ .stage-swap{font-size:13px}
+}
+@media(max-width:640px){
+ .tabs{grid-template-columns:repeat(3,1fr)}
+ .tabs button{font-size:14px;height:42px}
+ .tabs button[aria-current=page]{background:#ffffff09}
+ .work-metrics{margin:14px 0}
+ .work-metrics strong{font-size:clamp(16px,4.5vw,21px)}
+ .work-keys{gap:9px;font-size:13px}
+ .work-keys .pill{margin-left:0}
+}
+@media(max-width:380px){
+ .brand{gap:5px;font-size:19px}.brand svg{width:27px}
+ #rackBtn{padding-inline:8px}
+ .tabs button{font-size:13px}
+ .stage-row{grid-template-columns:88px minmax(0,1fr)}
+ .work-metrics div{padding:10px 5px}
+ .work-metrics strong{font-size:15px}
+ .session-grid>.grid,.session-grid>.stack>.grid{grid-template-columns:1fr}
+ .energy-grid label{font-size:12px}
+}
+@media print{
+ .stage-row{display:grid!important;padding:5px;break-inside:avoid;border:1px solid #ccc}
+ .stage-row .plate{background:none;color:var(--ink)}
+ .warm-art,.work-metrics,.session-estimate,.pin{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .energy-grid{grid-template-columns:1fr}
+}
+
+/* Keep printed pages and standalone reports in the light palette. */
+@media screen {
+  html[data-theme=dark]{
+    color-scheme:dark;
+    --bg:#09161c;--ink:#edf7f6;--sub:#abc3cb;--line:#29414a;
+    --green:#6ce6bd;--mint:#77efc8;--pale:#153f3b;--blue:#93b6ff;
+    --surface:#11252d;--raised:#1b353e;--field:#0c1d24;--outline:#59747e;
+    --active:#56dfb4;--on-active:#072f28;--marker:#ffd08a;
+    background:var(--bg);scrollbar-color:#46636c var(--bg)
+  }
+  html[data-theme=dark] header{background:#0d2028;box-shadow:0 1px 0 var(--line)}
+  html[data-theme=dark] .card:not(.hero),html[data-theme=dark] dialog{
+    background:var(--surface);box-shadow:0 5px 20px #0002
+  }
+  html[data-theme=dark] .hero{box-shadow:inset 0 0 0 1px #31505b}
+  html[data-theme=dark] dialog::backdrop{background:#020b10ba}
+  html[data-theme=dark] :focus-visible{outline-color:#90c2ff}
+  html[data-theme=dark] ::selection{background:#287364;color:white}
+
+  /* Low specificity lets the calculator's transparent controls keep their styling. */
+  :where(html[data-theme=dark]) :is(button,input,select,textarea){background-color:var(--field);border-color:var(--outline)}
+  :where(html[data-theme=dark]) button{background-color:var(--raised);border-color:#3e6069}
+  :where(html[data-theme=dark]) button:hover:not(:disabled){background-color:#25474e;border-color:#77989f}
+  html[data-theme=dark] :is(input,textarea)::placeholder{color:#96b0ba;opacity:1}
+  html[data-theme=dark] :is(.primary,.daygrid label:has(:checked)){color:var(--on-active);background:var(--active);border-color:var(--active)}
+  html[data-theme=dark] .primary:hover:not(:disabled){background:#89f3d2;border-color:#89f3d2;color:#052b23}
+  html[data-theme=dark] .daygrid label:not(:has(:checked)){background:var(--field);border-color:var(--outline)}
+  html[data-theme=dark] .daygrid label:has(:focus-visible){outline-color:#90c2ff}
+  html[data-theme=dark] .danger{color:#ffaca9}
+  html[data-theme=dark] .seg{background:var(--field);border-color:var(--line)}
+  html[data-theme=dark] .seg button.on{background:#254b4e;color:#b1ffe4;box-shadow:inset 0 0 0 1px #427776}
+  html[data-theme=dark] .choices{scrollbar-color:#54757d transparent}
+  html[data-theme=dark] .sel{background:var(--pale);border-color:var(--active);box-shadow:inset 0 0 0 .5px var(--active)}
+  html[data-theme=dark] .plate{box-shadow:inset 0 0 0 1px #ffffff29}
+  html[data-theme=dark] .plate .multi{opacity:1}
+
+  html[data-theme=dark] .pill.neutral{background:#29424e;color:#d1e3ed}
+  html[data-theme=dark] .note{background:#153734;color:#c4eee5}
+  html[data-theme=dark] .warning{background:#42331e;color:#ffda9c}
+  html[data-theme=dark] .error{background:#48252a;color:#ffb9b6}
+  html[data-theme=dark] .range-toggle small{color:#bad9d5}
+  html[data-theme=dark] .metric{background:#12342f;border-color:#2a5950}
+  html[data-theme=dark] .metric b{color:#a4ffdc}
+  html[data-theme=dark] .progress{background:#304a51}
+  html[data-theme=dark] .progress span{background:var(--active)}
+  html[data-theme=dark] :is(th,td){border-color:var(--line)}
+  html[data-theme=dark] th{background:var(--raised);color:#c5dce2}
+  html[data-theme=dark] tbody tr:hover{background:#19333b}
+  html[data-theme=dark] :is(#toast,.tip){background:#d4f7ef;color:var(--on-active);box-shadow:0 4px 18px #0005}
+
+  /* Color only the live plot. SVG downloads keep the original light colors. */
+  html[data-theme=dark] .chart text{fill:var(--sub)}
+  html[data-theme=dark] .chart [stroke="#dbe5e6"]{stroke:#33505a}
+  html[data-theme=dark] .chart [stop-color="#008268"]{stop-color:#68e9ba}
+  html[data-theme=dark] .chart [stop-color="#37c79d"]{stop-color:#1b9d8a}
+  html[data-theme=dark] .chart [stroke="#008568"]{stroke:var(--green)}
+  html[data-theme=dark] .chart [fill="#008568"]{fill:var(--green)}
+  html[data-theme=dark] .chart [stroke="#355fc7"]{stroke:var(--blue)}
+  html[data-theme=dark] .chart [fill="#355fc7"]{fill:var(--blue)}
+  html[data-theme=dark] .pin[style*="#355fc7"]{background:var(--blue)!important}
+  html[data-theme=dark] .chart [stroke="#183741"]{stroke:var(--marker)}
+  html[data-theme=dark] .chart :is([fill="#14313c"],[fill="#183741"],[fill="#16343e"]){fill:var(--marker)}
+  html[data-theme=dark] .chart text[fill="white"]{fill:var(--field);font-weight:700}
+  html[data-theme=dark] .chart circle{stroke:var(--surface)}
+}
 </style>
 </head>
 <body>
 <header><nav aria-label="Main">
 <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true" fill="currentColor"><g transform="rotate(-24 20 20)"><rect x="1" y="17.8" width="38" height="4.4" rx="2"/><rect x="5" y="11" width="4" height="18" rx="2"/><rect x="10.6" y="6" width="5.8" height="28" rx="2.5"/><rect x="23.6" y="6" width="5.8" height="28" rx="2.5"/><rect x="31" y="11" width="4" height="18" rx="2"/></g></svg>Platewise</div>
 <div class="tabs" id="tabs"></div>
+<button class="rackbtn square" id="themeBtn" data-do="theme" aria-label="Switch theme"></button>
 <button class="rackbtn" id="rackBtn" data-do="rack">My rack</button>
 </nav></header>
 <main>
 <noscript>Enable JavaScript to calculate loads on this device.</noscript>
 <div id="storage" role="status"></div>
 <div id="head" class="head split"></div>
+<p id="guideText"></p>
 <div id="content" class="stack"></div>
 <footer class="split wrap small">
 <span id="saveState">Saved in this browser</span>
@@ -431,6 +576,56 @@ function forecast(p,history,today){
   return {stage,weights,streak,done,sessions};
 }
 function protein(kg){return [1.4,1.6,2].map(n=>Math.round(kg*n))}
+
+function workReport(total_lb,travel_in=18,reps=8,sets=3,compare=null,session=null){
+  travel_in=number(travel_in,0,200,0);
+  check(travel_in>0,'Enter the vertical rise of the bar in inches.');
+  reps=number(reps,1,1000,1);sets=number(sets,1,1000,1);
+  const height=travel_in*.0254;
+  function lift(weight){
+    const total_lb=number(weight,.25,10500);
+    const joules_per_rep=total_lb*.45359237*9.80665*height;
+    const joules_per_set=joules_per_rep*reps;
+    return {total_lb,travel_in,reps,sets,joules_per_rep,joules_per_set,
+      joules_total:joules_per_set*sets,volume_lb:total_lb*reps*sets,distance_m:height*reps*sets};
+  }
+  const result={work:lift(total_lb)};
+  if(compare!==null) result.comparison=lift(compare);
+  if(session){
+    const minutes=number(session.minutes,1,1440,0),body_kg=number(session.body_kg,1,700,0),mets=+session.mets;
+    check([3.5,5,6].includes(mets),'Choose an activity level.');
+    result.session={minutes,body_kg,mets,gross_kcal:mets*body_kg*(minutes/60)};
+  }
+  return result;
+}
+
+// Percentages refer to total loaded weight. Keep the common inner plates on the bar.
+function warmupReport(bar,rack,target,available=loads(bar,rack)){
+  const goal=available.find(g=>g.total_lb===target);
+  check(goal,'Choose a target you can load with this rack.');
+  const warmup=[];
+  let previous=[];
+  function stage(percent,group){
+    const per_side=group.per_side[0];
+    const sleeve=rack.sizes.flatMap((s,i)=>Array(per_side[i]).fill(s));
+    let keep=0;
+    while(keep<previous.length && previous[keep]===sleeve[keep]) keep++;
+    warmup.push({percent,total_lb:group.total_lb,per_side,
+      remove_lb:previous.slice(keep).reverse(),add_lb:sleeve.slice(keep)});
+    previous=sleeve;
+  }
+  if(bar<target){
+    stage(0,available[0]);
+    let i=0;
+    for(const pct of [40,60,80,90]){
+      while(i+1<available.length&&available[i+1].total_lb*100<=target*pct) i++;
+      if(available[i].total_lb>warmup.at(-1).total_lb) stage(pct,available[i]);
+    }
+  }
+  stage(100,goal);
+  return {bar_lb:bar,sizes_lb:rack.sizes,counts:rack.counts,target_lb:target,warmup};
+}
+
 </script>
 
 <script>
@@ -438,6 +633,10 @@ function protein(kg){return [1.4,1.6,2].map(n=>Math.round(kg*n))}
 const $=id=>document.getElementById(id);
 const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+ sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 0-10 0 5 5 0 1 0 10 0',
+ moon:'M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z',
+ warmup:'M3 20h6v-6h6V8h6M3 10l7-7M4 3h6v6',
+ energy:'M13.5 2 4 14h7l-1 8 10-13h-7z',
  calc:'M2 12h20M6 4v16M3 7v10M18 4v16M21 7v10',
  buy:'M3 20h18M5 16v-4M10 16V8M15 16V4M20 16V9',
  plan:'M3 18l7-8 4 4 7-9M14 5h7v7',
@@ -470,7 +669,7 @@ const exercises={
  trap:['Trap bar deadlift',60,150,240,5],front:['Front squat',45,95,155,5],
  hip:['Hip thrust',45,135,225,5],custom:['Custom lift',45,45,95,5]
 };
-const menus={calc:['Calculator','Plate calculator'],buy:['Weight range','Weight range'],plan:['Training plan','Training plan'],log:['Workout log','Workout log']};
+const menus={calc:['Calculator','Plate calculator'],buy:['All Combos','All Combos'],warmup:['Warm-up','Warm-up'],energy:['Energy','Lift energy'],plan:['Training plan','Training plan'],log:['Workout log','Workout log']};
 const storageKey='platewise-v1';
 function defaults(k){
   const [,bar,start,goal,jump]=exercises[k];
@@ -559,6 +758,7 @@ function csv(name,rows){
 }
 function json(name,obj){download(name+'.json',JSON.stringify(obj,null,2),'application/json')}
 function resetLift(){
+  warmStage=0;energyInputs=null;
   const p=plan();
   groups=loads(p.bar,rack);
   const closest=w=>groups.reduce((best,g)=>Math.abs(g.total_lb-w)<Math.abs(best-w)?g.total_lb:best,groups[0].total_lb);
@@ -649,8 +849,8 @@ function liftCard(w,v){
 }
 
 
-function chart(points,label,kind='bars',selected=[],action='',xLabel='Total weight (lb)',actual=[]){
-  const id=curves.push({points,label,kind,selected,action,xLabel,actual})-1;
+function chart(points,label,kind='bars',selected=[],action='',xLabel='Total weight (lb)',actual=[],yUnit=''){
+  const id=curves.push({points,label,kind,selected,action,xLabel,actual,yUnit})-1;
   return `<div class="chart" id="chart${id}"></div><div class="split small"><span>${xLabel}</span>${btn('svg:'+id,icon('down')+' Save chart','ghost')}</div>`;
 }
 function drawChart(c,id,output){
@@ -658,12 +858,13 @@ function drawChart(c,id,output){
   if(!root||!c.points.length) return;
   const {points,label,kind,selected,actual}=c;
   const width=Math.max(220,root.clientWidth),height=width<500?195:218;
-  const L=34,R=17,T=27,B=height-28,W=width-L-R,H=B-T;
+  const L=kind==='energy'?49:34,R=17,T=27,B=height-28,W=width-L-R,H=B-T;
   const all=points.concat(actual),xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
   const lo=Math.min(...xs),hi=Math.max(...xs);
   const min=kind==='line'?Math.max(0,Math.floor((Math.min(...ys)-5)/5)*5):0;
   const unit=kind==='line'&&Math.max(...ys)-min>40?5:1;
-  const step=Math.max(1,Math.ceil((Math.max(...ys)-min)/(4*unit)))*unit;
+  const raw=(Math.max(...ys)-min)/4;
+  const step=kind==='energy'?Math.ceil(raw*10)/10:Math.max(1,Math.ceil(raw/unit))*unit;
   const ymax=step*4+min;
   const gap=kind==='bars'?Math.min(24,W/points.length*.5):0;
   const X=n=>hi===lo?L+W/2:L+gap+(W-2*gap)*(n-lo)/(hi-lo);
@@ -674,10 +875,10 @@ function drawChart(c,id,output){
   const tickCount=Math.min(unique.length,Math.max(2,Math.floor(W/(kind==='line'?85:61))));
   const labels=Array.from({length:tickCount},(_,i)=>unique[Math.round(i*(unique.length-1)/Math.max(1,tickCount-1))]);
   const ticks=labels.map(([x,y,tag],i)=>text(X(x),B+22,tag||x,labels.length===1?'middle':i===0?'start':i===labels.length-1?'end':'middle')).join('');
-  let grid='';
+  let grid=c.yUnit?text(L-9,13,c.yUnit,'end'):'';
   for(let k=0;k<=4;k++){
     const v=min+k*step;
-    grid+=`<path d="M${L} ${Y(v)}h${W}" stroke="#dbe5e6" stroke-dasharray="${k?'4 4':'none'}"/>`+text(L-9,Y(v)+4,v,'end');
+    grid+=`<path d="M${L} ${Y(v)}h${W}" stroke="#dbe5e6" stroke-dasharray="${k?'4 4':'none'}"/>`+text(L-9,Y(v)+4,kind==='energy'?digits(v,1):v,'end');
   }
   const marks=(arr,col,r)=>arr.map(([x,y])=>`<circle cx="${X(x)}" cy="${Y(y)}" r="${r}" fill="${col}" stroke="white" stroke-width="1.4"/>`).join('');
   let body='';
@@ -688,8 +889,8 @@ function drawChart(c,id,output){
   }else{
     body=`<path d="${path(points)} L${X(points.at(-1)[0])} ${B} H${X(points[0][0])}Z" fill="url(#fog${id})"/>
     <path d="${path(points)}" stroke="#008568" stroke-width="2.5" fill="none" stroke-linejoin="round"/>`;
-    if(kind==='line' && points.length<65) body+=marks(points,'#008568',3.8);
-    if(actual.length) body+=`<path d="${path(actual)}" stroke="#355fc7" stroke-width="2.5" fill="none"/>`+marks(actual,'#355fc7',4.5);
+    if((kind==='line'||kind==='energy') && points.length<65) body+=marks(points,'#008568',3.8);
+    if(actual.length) body+=`<path d="${path(actual)}" stroke="#355fc7" stroke-width="2.5" fill="none"/>`+(kind!=='energy'||actual.length<65?marks(actual,'#355fc7',4.5):'');
   }
   let last=-Infinity;
   for(const [x,y] of points.filter(p=>selected.includes(p[0]))){
@@ -710,7 +911,8 @@ function drawChart(c,id,output){
     const px=e.clientX-root.getBoundingClientRect().left;
     const p=unique.reduce((a,b)=>Math.abs(X(a[0])-px)<Math.abs(X(b[0])-px)?a:b);
     tip.hidden=false;
-    tip.textContent=kind==='line'?`${p[2]} / ${p[1]} lb`:`${p[0]} lb / ${p[1]} ${label.toLowerCase()}`;
+    tip.textContent=kind==='energy'?`Set ${p[0]} / ${digits(points[p[0]][1])}${actual.length?' vs '+digits(actual[p[0]][1]):''} ${c.yUnit}`:
+      kind==='line'?`${p[2]} / ${p[1]} lb`:`${p[0]} lb / ${p[1]} ${label.toLowerCase()}`;
     tip.style.left=Math.min(width-tip.offsetWidth,Math.max(0,X(p[0])-tip.offsetWidth/2))+'px';
     tip.style.top=Math.max(0,Y(p[1])-38)+'px';
     return p[0];
@@ -738,7 +940,7 @@ function selectWeight(w,i=0){
     toast(`${w} lb is unavailable. Showing the nearest load, ${close} lb.`);
     w=close;
   }
-  target=w;choice=i;tab='calc';render();
+  target=w;choice=i;warmStage=0;tab='calc';render();
 }
 function exportsBar(){
   return `<div class="actions">${btn('csv',icon('down')+' CSV')}${btn('json','JSON')}${btn('print','Print')}</div>`;
@@ -764,9 +966,10 @@ function calcPage(){
     <div class="choices" id="choices">${ways.map((a,i)=>btn('choose:'+i,
       chips(a)+(sum(a)===sum(ways[0])?`<span class="chosen">${i===choice?icon('check'):''}Fewest</span>`:`<span class="small">${2*sum(a)} plates</span>`),
       'choice'+(i===choice?' sel':''),`aria-pressed="${i===choice}" aria-label="${recipe(a)} per side, ${2*sum(a)} plates total"`)).join('')}</div>
+    <div class="actions quick-tools">${btn('tab:warmup',icon('warmup')+' Plan warm-up','ghost')}${target?btn('liftEnergy',icon('energy')+' Energy for '+target+' lb','ghost'):''}</div>
     </section></div>
     <section class="card"><div class="split charthead"><div class="row wrap"><h2>Rack overview</h2>${btn('fullReport',icon('down')+' Full report','ghost')}</div>${segment('metric',[['ways','Combinations'],['minimum','Minimum plates']],metric)}</div>
-    ${stats([[`${p.bar} - ${max} lb`,'Weight range'],[fmt(groups.length),'Unique weights'],[fmt(all),'Balanced setups']])}
+    ${stats([[`${p.bar} - ${max} lb`,'Load range'],[fmt(groups.length),'Unique weights'],[fmt(all),'Balanced setups']])}
     ${chart(values,metric==='ways'?'Combinations':'Minimum plates','bars',[target],'load','Total weight (lb) / Select a bar to load it')}
     ${odd?note(odd+' unpaired plate(s) excluded. Only matching pairs are counted.'):''}
     </section>
@@ -834,6 +1037,203 @@ function exportLoads(selected=groups){
   for(const g of selected) for(const v of g.per_side) rows.push([g.total_lb,2*sum(v),sum(v)===sum(g.per_side[0])?'True':'False',recipe(v),...v]);
   csv('combinations',rows);
 }
+
+
+const guides={
+  calc:'Enter a total including the bar. Each loading option shows the plates for one side. Pick a setup to see it on the bar, or edit My rack to match your plates.',
+  buy:'Explore every weight your rack can make. Expand a weight to see all setups, or choose Minimum set to find the fewest plates for every 5 lb step.',
+  warmup:'Pick a working weight to see a sample build-up with your plates. Each row shows what to remove, then add, on each side of the bar.',
+  energy:'Enter the total weight including the bar and how far it rises in one rep. See work in joules. Add body weight and time for a separate session calorie estimate.',
+  plan:'Set a start weight, goal and lifting days. Jump is the weight to add after the chosen number of Ready sessions. Your log adjusts the dates.',
+  log:'Record weight, sets and reps for the selected exercise. Ready counts toward your next jump, Repeat restarts that count and Skipped moves the date.'
+};
+const routes={calc:'calculator',buy:'combos',warmup:'warmup',energy:'energy',plan:'plan',log:'log'};
+function readRoute(){
+  const key=window.location?.hash.slice(1);
+  return key==='range'?'buy':Object.keys(routes).find(k=>routes[k]===key)||'calc';
+}
+function setTheme(theme,remember=false){
+  document.documentElement.dataset.theme=theme;
+  const dark=theme==='dark',button=$('themeBtn');
+  button.innerHTML=icon(dark?'sun':'moon');
+  button.title='Switch to '+(dark?'light':'dark')+' mode';
+  button.setAttribute('aria-label',button.title);
+  if(remember){
+    try{localStorage.setItem('platewise-theme',theme)}catch{toast('Theme changed for this visit.')}
+    if(window.location?.search && window.history){
+      const url=new URL(window.location.href);
+      url.searchParams.delete('theme');
+      try{window.history.replaceState(null,'',url.href)}catch{}
+    }
+  }
+}
+function initTheme(){
+  const preference=window.matchMedia?.('(prefers-color-scheme: dark)');
+  let theme=new URLSearchParams(window.location?.search).get('theme');
+  if(!['light','dark'].includes(theme)){
+    try{theme=localStorage.getItem('platewise-theme')}catch{}
+  }
+  setTheme(['light','dark'].includes(theme)?theme:preference?.matches?'dark':'light');
+}
+
+let warmStage=0,energyInputs=null;
+const warmupData=()=>warmupReport(plan().bar,rack,target,groups);
+function warmupPage(){
+  const {warmup}=warmupData();
+  const changes=row=>{
+    const remove=row.remove_lb.length?'Remove '+row.remove_lb.join(', '):'';
+    const add=row.add_lb.length?'Add '+row.add_lb.join(', '):'';
+    return [remove,add].filter(Boolean).join(' / ')||'Start with the empty bar';
+  };
+  const label=row=>row.percent===100?'Working weight':row.percent?row.percent+'% step':'Bare bar';
+  const row=warmup[warmStage]||warmup[0];
+  return `<div class="grid maincols">
+    <section class="card hero warm-art">
+      <div class="kicker">Step ${warmStage+1} of ${warmup.length} / ${label(row)}</div>
+      <div class="total">${ib('stage:'+(warmStage-1),'prev','Previous warm-up step',warmStage?'':'disabled')}
+      <strong>${row.total_lb} <span>lb</span></strong>
+      ${ib('stage:'+(warmStage+1),'next','Next warm-up step',warmStage+1<warmup.length?'':'disabled')}</div>
+      ${barArt(row.per_side)}
+      <div class="herofoot"><div><b>${changes(row)}</b><div class="small">Per side, in pounds</div></div></div>
+    </section>
+    <section class="card stack">
+      <h2>Build up to your lift</h2>
+      <label>Working weight (lb)<select id="warmTarget">${options(groups.map(g=>[g.total_lb,g.total_lb+' lb']),target)}</select></label>
+      <div class="small">Steps use 40%, 60%, 80% and 90% of the total, rounded down to loads your rack can make. Repeated weights are skipped. Use the steps that fit your routine.</div>
+      <div class="actions">${btn('load:'+target+':0','Load '+target+' lb','primary')}${target?btn('liftEnergy',icon('energy')+' Energy for '+target+' lb'):''}</div>
+    </section>
+  </div>
+  <section class="card stack">
+    <div class="split wrap"><h2>Plate changes</h2>${exportsBar()}</div>
+    <div class="small">Select a step to preview it. Plates are listed from the inside out. Make each change in order on both sides.</div>
+    <div class="stack tight">${warmup.map((step,i)=>btn('stage:'+i,
+      `<span class="stage-load">${step.total_lb} lb<small>${label(step)}</small></span>${chips(step.per_side)}
+       <span class="stage-swap">${changes(step)}</span>`,'stage-row'+(i===warmStage?' sel':''),`aria-pressed="${i===warmStage}"`)).join('')}</div>
+  </section>`;
+}
+function warmupCSV(){
+  const {warmup}=warmupData();
+  csv('warmup',[['percent','total_lb','per_side_lb','remove_lb','add_lb',...rack.sizes.map(s=>s+'_lb_count_per_side')],
+    ...warmup.map(s=>[s.percent,s.total_lb,recipe(s.per_side),s.remove_lb.join(' '),s.add_lb.join(' '),...s.per_side])]);
+}
+
+function initialEnergy(){
+  const p=plan(),total=target||p.goal||'';
+  return {liftLb:total,riseIn:18,liftReps:8,liftSets:3,compareLb:p.start!==total&&p.start?p.start:'',
+    sessionBody:'',sessionKg:null,sessionUnit:data.unit,sessionMinutes:30,sessionMET:3.5};
+}
+function openEnergy(entry){
+  energyInputs??=initialEnergy();
+  energyInputs.liftLb=entry?entry.weight:target;
+  if(entry){
+    energyInputs.liftReps=entry.reps;energyInputs.liftSets=entry.sets;
+  }
+  if(+energyInputs.compareLb===energyInputs.liftLb) energyInputs.compareLb='';
+  tab='energy';render();window.scrollTo(0,0);
+}
+function energyData(includeSession=true){
+  const x=energyInputs;
+  const session=includeSession&&x.sessionBody!==''?{
+    minutes:x.sessionMinutes,body_kg:x.sessionKg,mets:x.sessionMET
+  }:null;
+  return workReport(x.liftLb,x.riseIn,x.liftReps,x.liftSets,x.compareLb===''?null:x.compareLb,session);
+}
+function workCSV(){
+  const {work,comparison,session}=energyData();
+  const rows=[['role',...Object.keys(work),...Object.keys(session||{})],
+    ['work',...Object.values(work),...Object.values(session||{})]];
+  if(comparison) rows.push(['comparison',...Object.values(comparison),...Object.keys(session||{}).map(()=>'')]);
+  csv('work',rows);
+}
+const digits=(n,places=2)=>n.toLocaleString('en-US',{maximumFractionDigits:places});
+function workUnits(j){
+  return j>=1e9?[1e9,'GJ']:j>=1e6?[1e6,'MJ']:j>=1000?[1000,'kJ']:j<1?[.001,'mJ']:[1,'J'];
+}
+function workText(j){
+  const [factor,unit]=workUnits(j);
+  return digits(j/factor)+' '+unit;
+}
+function workPanel({work:w,comparison:c}){
+  const [scale,unit]=workUnits(Math.max(w.joules_total,c?.joules_total||0));
+  const points=lift=>Array.from({length:w.sets+1},(_,n)=>[n,n*lift.joules_per_set/scale]);
+  const diff=c?(w.total_lb/c.total_lb-1)*100:0;
+  const vs=diff===0?'Same work':digits(Math.abs(diff),1)+'% '+(diff>0?'more':'less')+' work';
+  return `<div class="split wrap"><h2>Work on the bar</h2>${pill(w.reps*w.sets+' reps total')}</div>
+    <div class="work-metrics">${[[w.joules_per_rep,'Per rep'],[w.joules_per_set,'Per set'],[w.joules_total,'All sets']].map(([j,label])=>`<div><small>${label}</small><strong title="${digits(j,4)} J">${workText(j)}</strong></div>`).join('')}</div>
+    <div class="split wrap work-keys"><b><i class="pin"></i>${w.total_lb} lb</b>${c?`<b><i class="pin" style="background:#355fc7"></i>${c.total_lb} lb / ${workText(c.joules_total)}</b>${pill(vs,'neutral')}`:''}</div>
+    ${chart(points(w),'Cumulative work ('+unit+')','energy',[],'','Completed sets / '+w.total_lb+' lb'+(c?' vs '+c.total_lb+' lb':''),c?points(c):[],unit)}
+    <div class="work-details">${fmt(w.volume_lb)} lb lifted in total <span>/</span> ${digits(w.distance_m)} m of upward travel</div>
+    ${c? `<details class="work-breakdown"><summary>Compare each rep and set</summary>
+      ${table(['Load','Per rep','Per set','All sets','Volume'],[w,c].map(lift=>tr(lift.total_lb+' lb',workText(lift.joules_per_rep),workText(lift.joules_per_set),workText(lift.joules_total),fmt(lift.volume_lb)+' lb')))}
+    </details>`:''}`;
+}
+function sessionPanel(session){
+  if(!session) return `<div class="kicker">Gross calories</div><h3>Enter your body weight</h3><div class="small">Leave it blank to calculate bar work only.</div>`;
+  return `<div class="kicker">Estimated gross calories</div><strong>${digits(session.gross_kcal,1)} kcal</strong>
+    <div class="small">${session.mets} MET x ${digits(session.body_kg)} kg x ${session.minutes} / 60 hours</div>`;
+}
+function energyPage(){
+  energyInputs??=initialEnergy();
+  const x=energyInputs;
+  return `<div class="grid energy-grid">
+    <section class="card stack">
+      <div class="split wrap"><h2>Your lift</h2>${target?btn('liftEnergy','Use '+target+' lb','ghost'):''}</div>
+      <div class="grid tight">${field('Total load (lb)','liftLb',x.liftLb,'min="0.25" max="10500" required')}${field('Bar rise (in)','riseIn',x.riseIn,'min="0" max="200" required')}
+      ${field('Reps per set','liftReps',x.liftReps,'min="1" max="1000" required')}${field('Sets','liftSets',x.liftSets,'min="1" max="1000" required')}</div>
+      ${field('Compare with (lb, optional)','compareLb',x.compareLb,'min="0.25" max="10500" placeholder="Second load"')}
+      <div class="small">Measure the vertical distance from bottom to top. The 18 in example is about 46 cm. Both loads use the same rise, sets and reps.</div>
+      <div class="small">A joule (J) measures work. 1 kJ = 1,000 J. This counts only raising the bar. Lowering, stabilizing and moving your body also take energy.</div>
+    </section>
+    <section class="card" id="workPanel" aria-live="polite"></section>
+  </div>
+  <section class="card stack">
+    <div class="split wrap"><h2>Session calories</h2>${pill('Optional','neutral')}</div>
+    <div class="session-grid">
+      <div class="stack tight">
+        <div class="grid tight">
+          <div class="label"><label for="sessionBody">Body weight</label><span class="row"><input type="number" id="sessionBody" inputmode="decimal" step="any" placeholder="Optional" value="${escapeHtml(x.sessionBody)}"><select id="sessionUnit" aria-label="Body weight unit">${options([['lb','lb'],['kg','kg']],x.sessionUnit)}</select></span></div>
+          ${field('Session minutes','sessionMinutes',x.sessionMinutes,'min="1" max="1440"')}
+        </div>
+        <label>Average activity for the session<select id="sessionMET">${options([[3.5,'Multiple lifts, 8-15 reps (3.5 MET)'],[5,'Squats or deadlifts (5 MET)'],[6,'Vigorous lifting (6 MET)']],x.sessionMET)}</select></label>
+      </div>
+      <div class="session-estimate" id="sessionPanel" aria-live="polite"></div>
+    </div>
+    <div class="small">MET is a measure of activity intensity. This rough adult estimate includes resting energy. Long breaks can lower the average. Load and reps alone cannot predict calories per rep.</div>
+  </section>
+  <section class="card stack tight"><div class="split wrap"><h2>Lift report</h2>${exportsBar()}</div>
+    <div class="small">Exports include body weight if entered. The energy fields stay in this tab and are excluded from backups.</div>
+    <details><summary>Formulas and sources</summary>
+    <p>Work per ascent = total load in kg x 9.80665 m/s squared x vertical rise in meters. Volume = load x reps x sets. The comparison changes only the load.</p>
+    <p>Gross kcal = MET x body weight in kg x hours. These population averages are for adults aged 19-59. A person's actual expenditure varies.</p>
+    <a href="https://openstax.org/books/college-physics-2e/pages/7-3-gravitational-potential-energy" target="_blank" rel="noopener">OpenStax, gravitational energy</a> / <a href="https://pacompendium.com/conditioning-exercise/" target="_blank" rel="noopener">Adult Compendium, resistance training</a></details>
+  </section>`;
+}
+function drawEnergy(){
+  curves=[];
+  const error=e=>note(escapeHtml(e.message),'warning');
+  try{
+    $('workPanel').innerHTML=workPanel(energyData(false));
+    curves.forEach((c,i)=>drawChart(c,i));
+  }catch(e){
+    $('workPanel').innerHTML=error(e);
+    $('sessionPanel').innerHTML='Complete the lift inputs above.';
+    return;
+  }
+  try{$('sessionPanel').innerHTML=sessionPanel(energyData().session)}
+  catch(e){$('sessionPanel').innerHTML=note('Enter a body weight equivalent to 1-700 kg and a session of 1-1,440 minutes.','warning')}
+}
+function changeEnergy(input){
+  const x=energyInputs;
+  // Retain full precision in kg while displaying a rounded conversion.
+  if(input.id==='sessionUnit'&&x.sessionUnit!==input.value&&x.sessionBody!==''){
+    x.sessionBody=+(input.value==='kg'?x.sessionKg:x.sessionKg/.45359237).toFixed(2);
+    $('sessionBody').value=x.sessionBody;
+  }
+  if(input.id==='sessionBody') x.sessionKg=input.value===''?null:+input.value*(x.sessionUnit==='lb'?0.45359237:1);
+  x[input.id]=input.value;
+  drawEnergy();
+}
+
 
 function rangePage(){
   const bar=plan().bar,max=groups.at(-1).total_lb;
@@ -1162,7 +1562,7 @@ function logPage(){
   </section>
   <section class="card stack"><div class="split wrap"><h2>Session history</h2>${btn('logCSV',icon('down')+' Export CSV')}</div>
   ${records.length?table(['Date','Load','Sets x reps','Result','Notes',''],records.map((e,i)=>
-  `<tr><td>${dateText(e.date)}</td><td>${e.status==='skip'?'-':e.weight+' lb'}</td><td>${e.status==='skip'?'-':e.sets+' x '+e.reps}</td><td>${pill(statuses[e.status],e.status==='ready'?'':'neutral')}</td><td class="notes">${escapeHtml(e.note)}</td><td>${ib('edit:'+i,'edit','Edit session')} ${ib('remove:'+i,'trash','Delete session')}</td></tr>`).reverse()):
+  `<tr><td>${dateText(e.date)}</td><td>${e.status==='skip'?'-':e.weight+' lb'}</td><td>${e.status==='skip'?'-':e.sets+' x '+e.reps}</td><td>${pill(statuses[e.status],e.status==='ready'?'':'neutral')}</td><td class="notes">${escapeHtml(e.note)}</td><td>${e.status!=='skip'&&e.weight&&e.reps&&e.sets?btn('logEnergy:'+i,icon('energy')+' Energy'):''} ${ib('edit:'+i,'edit','Edit session')} ${ib('remove:'+i,'trash','Delete session')}</td></tr>`).reverse()):
   `<div class="empty"><h3>No sessions logged yet</h3><p class="muted">Log your first workout to track changes in weight and adjust upcoming dates.</p>${btn('record','Log first workout','primary')}</div>`}
   <div class="small">One entry per exercise per day. Use the lowest number of reps completed across your working sets. Save a backup before moving devices or clearing browser data.</div>
   </section>`;
@@ -1248,7 +1648,12 @@ function render(){
   $('head').innerHTML=`<h1>${menus[tab][1]}</h1>
     <div class="actions"><select id="exercise" aria-label="Exercise">${options(Object.entries(exercises).map(([k,v])=>[k,k==='custom'?escapeHtml(data.custom):v[0]]),exercise())}</select>
     ${btn('bar',icon('calc')+plan().bar+' lb bar', '', 'title="Change bar weight"')}</div>`;
-  $('content').innerHTML=({calc:calcPage,buy:rangePage,plan:planPage,log:logPage})[tab]();
+  $('guideText').textContent=guides[tab];
+  if(window.history && readRoute()!==tab){
+    try{window.history.replaceState(null,'','#'+routes[tab])}catch{}
+  }
+  $('content').innerHTML=({calc:calcPage,buy:rangePage,warmup:warmupPage,energy:energyPage,plan:planPage,log:logPage})[tab]();
+  if(tab==='energy') return drawEnergy();
   if(tab==='calc'){
     resultRows();
     const selected=$('choices').querySelector('.sel');
@@ -1281,6 +1686,16 @@ function printResults(){
 function act(el){
   const [name,arg,second]=el.dataset.do.split(':');
   switch(name){
+    case 'theme':setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark',true);break;
+    case 'stage':{
+      const row=el.classList?.contains('stage-row');
+      warmStage=+arg;render();
+      if(row) $('content').scrollIntoView({block:'start'});
+      $('content').querySelector(row?'.stage-row.sel':'.warm-art button[aria-label="'+el.ariaLabel+'"]:enabled')?.focus({preventScroll:true});
+      break;
+    }
+    case 'liftEnergy':openEnergy();break;
+    case 'logEnergy':openEnergy(historyForLift()[+arg]);break;
     case 'tab':tab=arg;render();window.scrollTo(0,0);break;
     case 'lower':case 'higher':selectWeight(groups[groups.indexOf(selectedGroup())+(name==='higher'?1:-1)].total_lb);break;
     case 'choose':choice=+arg;render();break;
@@ -1293,13 +1708,17 @@ function act(el){
     case 'svg':saveChart(+arg);break;
     case 'print':printResults();break;
     case 'csv':
-      if(tab==='calc') exportLoads();
+      if(tab==='energy') workCSV();
+      else if(tab==='warmup') warmupCSV();
+      else if(tab==='calc') exportLoads();
       else if(rangeView==='all') exportLoads(rangeLoads());
       else exportPurchases();
       break;
     case 'json':{
       const base={bar_lb:plan().bar,sizes_lb:rack.sizes,counts:rack.counts};
-      if(tab==='buy'&&rangeView==='minimum') json('purchases',{...base,plans:purchaseInfo.plans});
+      if(tab==='energy') json('work',energyData());
+      else if(tab==='warmup') json('warmup',warmupData());
+      else if(tab==='buy'&&rangeView==='minimum') json('purchases',{...base,plans:purchaseInfo.plans});
       else json('loads',{...base,loads:tab==='calc'?groups:rangeLoads()});
       break;
     }
@@ -1373,6 +1792,7 @@ document.addEventListener('toggle',e=>{
 },true);
 document.addEventListener('input',e=>{
   const input=e.target;
+  if(tab==='energy'&&Object.hasOwn(energyInputs,input.id)) changeEnergy(input);
   if(input.id==='goals') $('goalError').textContent='';
   if(input.id==='filter'){filter=input.value;page=0;resultRows()}
   if(input.id==='target') input.style.width=Math.max(2,input.value.length+.25)+'ch';
@@ -1389,6 +1809,7 @@ document.addEventListener('change',async e=>{
       if(!input.value){input.value=target;return}
       selectWeight(+input.value);
     }
+    if(input.id==='warmTarget'){target=+input.value;choice=0;warmStage=0;render();$('warmTarget').focus({preventScroll:true})}
     if(input.id==='fullRange') toggleFullRange(input.checked);
     if(input.id==='exercise'){data.exercise=input.value;resetLift();save();render()}
     if(input.id==='preset'&&input.value!=='') $('bar').value=input.value;
@@ -1409,8 +1830,10 @@ document.addEventListener('keydown',e=>{
 });
 let timer;
 window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>curves.forEach((c,i)=>drawChart(c,i)),70)});
-// A shared link opens the range for the visitor's own rack.
-if(window.location?.hash==='#range') tab='buy';
+// Shared links choose a page and optional theme. Lift and personal data stay local.
+initTheme();
+tab=readRoute();
+window.addEventListener('hashchange',()=>{tab=readRoute();render();window.scrollTo(0,0)});
 resetLift();render();save();
 </script>
 </body>
