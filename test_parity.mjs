@@ -228,7 +228,8 @@ test('All Combos defaults to every setup and agrees with terminal reports',()=>{
   const page=get('content').innerHTML;
   assert.match(page,/id="fullRange" checked/);
   assert.match(page,/Use full range \(45 - 560 lb\)/);
-  assert.equal(page.match(/class="weight-row"/g).length,104);
+  assert.equal(page.match(/class="weight-row"/g).length,25);
+  assert.equal(run('rangeLoads().length'),104);
   assert.match(page,/>576<\/strong>/);
   const box={};
   const row={dataset:{index:36},querySelector:()=>box};
@@ -414,7 +415,7 @@ test('live UI exports match terminal CSV and JSON for warm-up and work',()=>{
 
 test('terminal help documents both tools and dark mode preserves machine output',()=>{
   const usage=cli(['--help']);
-  for(const flag of ['--work','--travel','--compare','--warmup','--session','--body-kg','--body-lb','--mets','--dark','--report','--unit','--dumbbell','--stage'])
+  for(const flag of ['--work','--travel','--compare','--warmup','--session','--body-kg','--body-lb','--mets','--dark','--report','--unit','--dumbbell','--stage','--handle'])
     assert.ok(usage.includes(flag));
   for(const args of [['--work','225','--compare','125'],['--warmup','225']]){
     assert.equal(cli([...args,'--json','-']),cli([...args,'--dark','--json','-']));
@@ -637,5 +638,402 @@ test('other dumbbell presets retain their native selectors in either output unit
       if(unit===native)assert.equal(result.settings.at(-1).per_hand,step*16);
     }
     rejectCli('--dumbbell',model,'--stage','1');
+  }
+});
+
+// Verify all balanced setups independently of the app's grouping algorithm.
+// Each count is for one handle, and each vector describes one end of it.
+function checkSpinLoads(report){
+  const {handle,handles,sizes,counts,settings,unit}=report;
+  const mass=label=>parseFloat(label)*(label.endsWith('kg')?1:.45359237);
+  const seen=new Set();
+  let previous=-Infinity;
+  for(const {per_hand,pair,per_side} of settings){
+    assert.ok(per_hand>previous);
+    previous=per_hand;
+    assert.ok(per_side.length);
+    let plateCount=0;
+    for(const v of per_side){
+      assert.equal(v.length,counts.length);
+      assert.ok(v.every((n,i)=>Number.isInteger(n)&&n>=0&&n*2<=counts[i]));
+      assert.ok(sum(v)>=plateCount);
+      plateCount=sum(v);
+      assert.ok(!seen.has(v.join(',')));
+      seen.add(v.join(','));
+      const kg=mass(handle)+2*dot(sizes.map(mass),v);
+      const total=unit==='kg'?kg:kg/.45359237;
+      assert.ok(Math.abs(total-per_hand)<=.000050001);
+      if(handles===1)assert.equal(pair,null);
+      else assert.ok(Math.abs(2*total-pair)<=.000050001);
+    }
+  }
+  assert.equal(seen.size,counts.reduce((n,c)=>n*(1+Math.floor(c/2)),1));
+}
+
+test('spinlock presets have the expected per-hand loads and export every setup in both units',()=>{
+  const app=ui('#dumbbells');
+  const weights52=Array.from({length:20},(_,i)=>5+2.5*i);
+  const presets={
+    d2cl:[4,10,14,20],
+    'd2cl-alt':[5,10,15,20],
+    d8uj:[4,10,19,25],
+    d1ib:[4,14,20,30],
+    dl2z:weights52,dwp2:weights52,'5zwz':weights52,
+    yes4all200:Array.from({length:20},(_,i)=>5+5*i),
+    golds40:[3,8,15,20]
+  };
+  for(const [model,expected] of Object.entries(presets)){
+    app.click('dbModel:'+model);
+    for(const unit of ['lb','kg']){
+      app.click('display:'+unit);
+      const report=compareExports(app,['--dumbbell',model,'--unit',unit]);
+      assert.equal(report.model,model);
+      assert.equal(report.handles,model==='dl2z'?1:2);
+      assert.equal(report.unit,unit);
+      checkSpinLoads(report);
+      const actual=report.settings.map(s=>s.per_hand);
+      if(unit==='lb')assert.deepEqual(actual,expected,model);
+      else assert.deepEqual(actual,expected.map(lb=>+(lb*.45359237).toFixed(4)),model);
+      if(model==='d2cl'&&unit==='lb')assert.deepEqual(report.missing,[6,8,12,16,18]);
+      if(expected.length===20)assert.deepEqual(report.missing,[]);
+    }
+  }
+});
+
+test('custom spinlocks count handle and collars once and retain all tied setups',()=>{
+  const spin=ui().run('spinReport');
+  function compare(unit,handle,spec){
+    const report=JSON.parse(JSON.stringify(spin('dwp2',unit,handle,spec)));
+    const args=['--dumbbell','dwp2','--unit',unit,'--handle',handle,'--plates',spec,'--json','-'];
+    assert.deepEqual(report,JSON.parse(cli(args)));
+    checkSpinLoads(report);
+    return report;
+  }
+  const custom=compare('lb','4.25lb','5lb:2,2.5lb:5,1.25lb:4');
+  assert.equal(custom.handle,'4.25lb');
+  assert.equal(custom.settings.length,11);
+  assert.equal(custom.settings[0].per_hand,4.25);
+  assert.equal(custom.settings.at(-1).pair,58.5);
+  assert.deepEqual(custom.settings.find(s=>s.per_hand===14.25).per_side,
+    [[1,0,0],[0,2,0],[0,1,2]]);
+  const mixed=compare('kg','2kg','5kg:2,5lb:2,1.25kg:3');
+  assert.deepEqual(mixed.sizes,['5kg','5lb','1.25kg']);
+  assert.equal(mixed.settings.length,8);
+  assert.equal(mixed.settings.at(-1).per_hand,19.0359);
+  assert.equal(mixed.missing,null);
+  const bare=compare('lb','4.125lb','2.5lb:1,5kg:1');
+  assert.deepEqual(bare.settings,[{per_hand:4.125,pair:8.25,per_side:[[0,0]]}]);
+  assert.deepEqual(bare.missing,[]);
+});
+
+test('the spinlock link opens DWP2 and shows the setup for 37.5 or 45 lb on each handle',async()=>{
+  const {click,get,run,listeners}=ui('#spinlock');
+  assert.equal(run('tab'),'db');
+  click('json');
+  const report=JSON.parse(run('result.text'));
+  assert.equal(report.model,'dwp2');
+  assert.equal(report.unit,'lb');
+  assert.deepEqual(report.sizes,['5lb','2.5lb','1.25lb']);
+  assert.deepEqual(report.counts,[8,2,2]);
+  for(const [load,eachEnd] of [[37.5,[3,0,1]],[45,[4,0,0]]]){
+    const index=report.settings.findIndex(s=>s.per_hand===load);
+    assert.ok(index>=0);
+    assert.deepEqual(report.settings[index].per_side,[eachEnd]);
+    click('dbView:per_hand');click('dbPick:'+index);
+    assert.ok(get('content').innerHTML.includes('>'+load+' lb</strong>'));
+    click('dbView:pair');
+    assert.ok(get('content').innerHTML.includes('>'+2*load+' lb</strong>'));
+  }
+  await listeners.change({target:{id:'spinModel',value:'dl2z'}});
+  assert.doesNotMatch(get('content').innerHTML,/data-do="dbView:pair"/);
+  assert.match(get('content').innerHTML,/Single dumbbell/);
+});
+
+test('spinlock editor exports matching pairs and resets independently of My rack',async()=>{
+  const app=ui('#dumbbells'),{click,get,run}=app;
+  const rackBefore=run('data.spec');
+  const args=['--dumbbell','dwp2'];
+  click('dbModel:dwp2');click('dbView:pair');
+  get('spinHandle').value='4.5';
+  get('spinUnit').value='lb';
+  get('spinSpec').value='5lb:4,1.25kg:2';
+  click('spinApply');
+  const overrides=[...args,'--handle','4.5lb','--plates','5lb:4,1.25kg:2'];
+  const result=compareExports(app,overrides);
+  assert.equal(result.handle,'4.5lb');
+  assert.equal(result.settings.length,6);
+  assert.equal(result.settings[0].pair,9);
+  checkSpinLoads(result);
+  click('display:kg');
+  const inKg=compareExports(app,[...overrides,'--unit','kg']);
+  assert.equal(inKg.settings[0].pair,4.0823);
+  assert.equal(inKg.settings.at(-1).pair,27.226);
+  const spec='5lb:2,2.5lb:4,1.25lb:4';
+  get('spinHandle').value='2';get('spinUnit').value='kg';
+  get('spinSpec').value=spec;
+  click('spinApply');
+  const tied=compareExports(app,[...args,'--unit','kg','--handle','2kg','--plates',spec]);
+  assert.equal(tied.settings.length,11);
+  assert.equal(run('result.text').trim().split('\n').length,19); // 18 recipes and the header.
+  const index=tied.settings.findIndex(row=>row.per_side.length===3);
+  assert.ok(index>=0);
+  click('dbPick:'+index);
+  assert.match(get('content').innerHTML,/Each end takes 5lb\./);
+  await app.listeners.change({target:{id:'spinChoice',value:'2'}});
+  assert.match(get('content').innerHTML,/Each end takes 2\.5lb \+ 2 x 1\.25lb\./);
+  click('spinReset');click('display:lb');
+  const restored=compareExports(app,args);
+  assert.equal(restored.handle,'5lb');
+  assert.equal(restored.settings.at(-1).pair,105);
+  assert.equal(run('data.spec'),rackBefore);
+});
+
+test('spinlock validation rejects invalid overrides and selector-only arguments',()=>{
+  const spin=ui().run('spinReport');
+  for(const handle of ['-2lb','0kg','3oz']){
+    assert.throws(()=>spin('dwp2','lb',handle));
+    rejectCli('--dumbbell','dwp2','--handle',handle);
+  }
+  for(const spec of ['5:2,5lb:2','2.5:1.5','2kg:-1']){
+    assert.throws(()=>spin('dwp2','lb',null,spec));
+    rejectCli('--dumbbell','dwp2','--plates',spec);
+  }
+  rejectCli('--dumbbell','powerblock','--handle','4lb');
+  rejectCli('--dumbbell','nuobell80','--plates','5kg:2');
+  rejectCli('--dumbbell','dwp2','--stage','2');
+  rejectCli('--dumbbell','dwp2','--bar','5');
+});
+
+test('calculator page sizes, filters and print preserve the full export and current page',async()=>{
+  const {get,run,click,listeners}=ui();
+  const resize=value=>listeners.change({target:{id:'pageSize',value:String(value)}});
+  const rows=html=>(html.match(/data-do="load:/g)||[]).length;
+  assert.equal(rows(get('rows').innerHTML),12);
+  await resize(10);
+  assert.equal(rows(get('pageList').outerHTML),10);
+  click('listNext');
+  assert.match(get('pageList').outerHTML,/11 - 20 of 576/);
+  const body=get('pageBody');
+  body.childNodes=['original nodes'];
+  body.replaceChildren=(...nodes)=>{body.restored=nodes};
+  run("window.print=()=>{result=$('pageBody').innerHTML}");
+  click('print');
+  assert.equal(rows(run('result')),576);
+  assert.deepEqual(body.restored,body.childNodes);
+  assert.equal(run('activeList.first'),10);
+  listeners.input({target:{id:'filter',value:'225,300'}});
+  assert.match(get('rows').innerHTML,/1 - 10 of 14/);
+  click('listNext');
+  assert.equal(rows(get('pageList').outerHTML),4);
+  await resize(0);
+  assert.equal(rows(get('pageList').outerHTML),14);
+  click('csv');
+  assert.equal(run('result.text').trim().split('\n').length,577);
+  click('view:art');
+  assert.equal(rows(get('rows').innerHTML),6);
+  await resize(25);
+  assert.equal(rows(get('pageList').outerHTML),14);
+});
+
+test('All Combos pages keep global row indices and full guides, schedules and history',async()=>{
+  const {get,run,click,listeners}=ui('#combos');
+  const resize=value=>listeners.change({target:{id:'pageSize',value:String(value)}});
+  click('listNext');
+  assert.match(get('pageList').outerHTML,/id="weight-25" data-index="25"/);
+  const row=get('weight-103'),box={};
+  row.dataset.index=103;
+  row.querySelector=selector=>selector==='.variants'?box:{focus(){}};
+  click('jumpWeight:103');
+  assert.equal(row.open,true);
+  assert.match(box.innerHTML,/data-do="load:560:0"/);
+  assert.match(get('pageList').outerHTML,/101 - 104 of 104/);
+  await resize(0);
+  assert.equal(get('pageList').outerHTML.match(/class="weight-row"/g).length,104);
+  click('rangeView:minimum');click('listNext');
+  assert.match(get('pageList').outerHTML,/26 - 50 of 104/);
+  assert.match(get('pageList').outerHTML,/170 lb/);
+  click('csv');
+  assert.equal(run('result.text').trim().split('\n').length,105);
+  click('tab:plan');click('scheduleView:sessions');await resize(10);click('listNext');
+  assert.match(get('pageList').outerHTML,/11 - 20 of 81/);
+  click('scheduleCSV');assert.equal(run('result.text').trim().split('\n').length,82);
+  run("for(let i=0;i<30;i++)historyForLift().push({weight:125,sets:3,reps:5,status:'hold',date:plusDay(today(),i-29),note:''})");
+  click('tab:log');click('listNext');
+  assert.match(get('pageList').outerHTML,/26 - 30 of 30/);
+  assert.match(get('pageList').outerHTML,/data-do="edit:4"/);
+  assert.doesNotMatch(get('pageList').outerHTML,/data-do="edit:29"/);
+  click('logCSV');assert.equal(run('result.text').trim().split('\n').length,31);
+});
+
+test('spinlock paging retains the selected load and original selector indices',async()=>{
+  const {get,run,click,listeners}=ui('#spinlock');
+  click('dbPick:15');
+  await listeners.change({target:{id:'pageSize',value:'10'}});
+  assert.match(get('pageList').outerHTML,/11 - 20 of 20/);
+  assert.match(get('pageList').outerHTML,/data-do="dbPick:15"/);
+  click('listPrev');
+  assert.match(get('pageList').outerHTML,/1 - 10 of 20/);
+  click('json');
+  assert.equal(JSON.parse(run('result.text')).settings.length,20);
+  click('dbPick:4');click('dbStep:1');
+  assert.match(get('content').innerHTML,/>17.5 lb<\/strong>/);
+});
+
+test('terminal pages keep tied setups together and exports remain complete',()=>{
+  const page=['--page-size','10','--page','2'],args=['--max','--all'];
+  const file=join(dir,'paged-combinations.csv');
+  const output=cli([...args,...page,'--csv',file]);
+  assert.match(output,/Page 2 of 11 \(weights 11-20 of 104\)/);
+  assert.equal(output.match(/^\d+ lb:/gm).length,10);
+  assert.match(output,/95 lb: .*3 setup/);
+  assert.match(output,/10 \+ 3 x 5 per side/);
+  assert.doesNotMatch(output,/^(90|145) lb:/m);
+  assert.equal(readFileSync(file,'utf8').trim().split('\n').length,577);
+  assert.equal(cli([...args,...page,'--json','-']),cli([...args,'--json','-']));
+  assert.equal(cli([...args,'--page-size','all']),cli(args));
+  assert.match(cli(['--plan','225','300','--page-size','1','--page','2']),/Page 2 of 2 \(goals 2-2 of 2\)/);
+  assert.match(cli(['--warmup','225','--page-size','2','--page','2']),/Page 2 of 3 \(steps 3-4 of 6\)/);
+  assert.match(cli(['--dumbbell','dwp2',...page]),/Page 2 of 2/);
+  assert.match(cli(['--dumbbell','powerblock',...page]),/Page 2 of 3/);
+  rejectCli('--max','--page-size','0');
+  rejectCli('--max','--page','2');
+  rejectCli('--max','--page-size','10','--page','12');
+});
+
+function workWithComparisons(...args){
+  return JSON.parse(cli(['--work',...args,'--equivalents','--json','-']));
+}
+
+test('height estimates agree for all lifts, with measured rise taking priority',()=>{
+  const {run,get}=ui('#energy'),estimate=run('estimateRise'),work=run('workReport');
+  const reference={bench:18,incline:18,decline:18,squat:22,deadlift:22,curl:16,
+    press:22,row:14,trap:20,front:22,hip:12,custom:18};
+  for(const [lift,base] of Object.entries(reference)){
+    assert.equal(estimate(lift),base);
+    const rise=+(base*(183/2.54)/70).toFixed(4);
+    assert.equal(estimate(lift,183/2.54),rise);
+    const result=workWithComparisons('82.5','--exercise',lift,'--height-cm','183');
+    assert.deepEqual(normalized(result.work),normalized(work(82.5,rise).work),lift);
+  }
+  assert.deepEqual(normalized(run('limbEstimates(70)')),{arm:23.24,leg:34.37});
+  // Rounding cm to six decimal inches first would change the last digit of the rise.
+  get('heightUnit').value='cm';
+  get('profileHeight').value='193.6';
+  const converted=estimate('bench',run('profileHeight()'));
+  assert.equal(converted,19.5996);
+  assert.equal(workWithComparisons('225','--height-cm','193.6').work.travel_in,converted);
+  const measured=workWithComparisons('60','--exercise','row','--height-in','75','--travel','11.25');
+  assert.equal(measured.work.travel_in,11.25);
+  assert.throws(()=>estimate('unknown',70));
+  for(const height of [23,121]){
+    assert.throws(()=>estimate('bench',height));
+    rejectCli('--work','200','--height-in',String(height));
+  }
+  rejectCli('--work','225','--height-in','70','--height-cm','177.8');
+  rejectCli('--work','225','--exercise','unknown');
+});
+
+test('energy comparisons cover only attainable examples and use positive work at each scope',()=>{
+  const {run,get,click,listeners}=ui('#energy'),work=run('workReport'),matches=run('workEquivalents');
+  // Expected work from mass * gravity * rise, or watts * seconds.
+  const g=9.80665,examples=[
+    ['lifting a 1,500 kg car 10 m',1500*g*10],
+    ['running a 1 kW microwave for a minute',1000*60],
+    ['lifting a 1,500 kg car 1 m',1500*g],
+    ['running a 1 kW kettle for 5 seconds',1000*5],
+    ['lifting a 1,500 kg car 10 cm',1500*g*.1],
+    ['running a 10 W light for a minute',10*60],
+    ['lifting a 20 kg suitcase 1 m',20*g],
+    ['lifting a 5 kg bag 1 m',5*g],
+    ['lifting 1 kg 1 m',g],
+    ['running a 1 W light for a second',1],
+    ['lifting a 5 g coin 10 cm',.005*g*.1]
+  ];
+  for(const [lb,inches,reps,sets] of [[.25,.01,10,10],[225,18,8,3],[400,24,20,10]]){
+    const w=work(lb,inches,reps,sets).work;
+    const py=workWithComparisons(String(lb),'--travel',String(inches),'--reps',String(reps),'--sets',String(sets));
+    assert.deepEqual(normalized(w),normalized(py.work));
+    assert.deepEqual(normalized(matches(w)),normalized(py.equivalents));
+    const rep=lb*.45359237*g*(inches*.0254);
+    for(const [scope,total] of Object.entries({rep,set:rep*reps,exercise:rep*reps*sets})){
+      const expected=examples.filter(([,joules])=>joules<=total)
+        .map(([label,joules])=>({label,joules,count:total/joules}));
+      assert.deepEqual(normalized(py.equivalents[scope]),normalized(expected),scope);
+      assert.ok(py.equivalents[scope].every(item=>item.count>=1));
+    }
+  }
+  const exact=run('energyMatches(600)');
+  assert.equal(exact[0].label,'running a 10 W light for a minute');
+  assert.equal(exact[0].count,1);
+  // A single short rep can fall below every example even though all sets together qualify.
+  for(const [id,value] of Object.entries({liftLb:'0.25',riseIn:'0.01',liftReps:'10',liftSets:'10'}))
+    listeners.input({target:{id,value}});
+  click('matchScope:rep');
+  assert.match(get('equivalents').innerHTML,/data-do="matchScope:exercise"/);
+  click('matchScope:exercise');
+  assert.match(get('equivalents').innerHTML,/lifting a 5 g coin 10 cm/);
+  const scopes=Object.values(matches(work(225).work));
+  for(const flags of [[],['--equivalents']]){
+    const text=cli(['--work','225',...flags]);
+    const lines=text.split('\n').filter(line=>/^\s*(Rep|Set|Exercise)\s+/.test(line));
+    const expected=scopes.flatMap(items=>flags.length?items:items.slice(0,1));
+    assert.equal(lines.length,expected.length);
+    lines.forEach((line,i)=>{
+      const {count,label}=expected[i];
+      assert.ok(line.endsWith(count.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' x '+label));
+    });
+  }
+});
+
+test('flat, incline and decline retain independent rises and export matching metric comparisons',()=>{
+  const {click,get,listeners,run}=ui('#energy');
+  click('display:kg');
+  for(const [id,value] of Object.entries({liftLb:'100',compareLb:'60'})) listeners.input({target:{id,value}});
+  function profile(rise){
+    click('profile');
+    const settings={profileHeight:'182.88',heightUnit:'cm',profileBody:'',bodyUnit:'lb',
+      profileReps:'6',profileSets:'4',profileRise:rise};
+    for(const [id,value] of Object.entries(settings)) get(id).value=value;
+    listeners.submit({target:{id:'energyProfile'},preventDefault(){}});
+    assert.equal(run('data.profile.heightIn'),72);
+  }
+  profile('');
+  click('benchType:incline');profile('21.5');
+  click('benchType:decline');profile('15.25');
+  for(const [bench,rise] of [['bench',18.5143],['incline',21.5],['decline',15.25]]){
+    click('benchType:'+bench);
+    assert.equal(run('motion()'),bench);
+    const opts=['100','--unit','kg','--compare','60','--height-in','72','--exercise',bench,'--reps','6','--sets','4'];
+    if(bench!=='bench') opts.push('--travel',String(rise));
+    const expected=workWithComparisons(...opts);
+    click('jsonEquivalents');
+    const report=JSON.parse(run('result.text'));
+    assert.equal(report.work.travel_in,rise);
+    assert.deepEqual(normalized(report),normalized(expected));
+    for(const scope of ['rep','set','exercise']){
+      click('matchScope:'+scope);
+      assert.ok(get('equivalents').innerHTML.includes(expected.equivalents[scope][0].label));
+      click('matchStep:-1');
+      assert.ok(get('equivalents').innerHTML.includes(expected.equivalents[scope].at(-1).label));
+    }
+    click('json');
+    assert.ok(!('equivalents' in JSON.parse(run('result.text'))));
+  }
+  profile('');
+  assert.equal(run('energyData().work.travel_in'),18.5143);
+  click('benchType:incline');
+  assert.equal(run('energyData().work.travel_in'),21.5);
+});
+
+test('dumbbell energy uses the exact per-hand or pair load across display units',async()=>{
+  const {click,run,listeners}=ui('#spinlock');
+  const index=run('dumbbellData().settings.findIndex(s=>s.per_hand===37.5)');
+  click('dbPick:'+index);click('display:kg');
+  for(const [view,weight,lift] of [['per_hand','37.5','curl'],['pair','75','press']]){
+    click('dbView:'+view);
+    await listeners.change({target:{id:'dbMove',value:lift}});
+    const report=workWithComparisons(weight,'--exercise',lift);
+    assert.equal(run('shownWork.total_lb'),+weight);
+    assert.deepEqual(normalized(run('workEquivalents(shownWork)')),normalized(report.equivalents));
   }
 });

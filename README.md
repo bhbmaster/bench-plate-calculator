@@ -2,8 +2,8 @@
 
 Use the **single-file app** or **Python terminal calculator** to explore a barbell rack or adjustable dumbbells. Mix [lb and kg plates](#mixed-unit-racks) on one bar or look up [dumbbell settings](#adjustable-dumbbells) for one hand and a matched pair. Barbell totals include the empty bar. The example rack makes 104 weights from 45 to 560 lb, with 576 balanced setups.
 
-- **Live app** - [All Combos](https://platewise.energetickangaroo16.chatgpt.site/#combos) shows every reachable barbell weight without a goal. Try [Dumbbells](https://platewise.energetickangaroo16.chatgpt.site/#dumbbells), [Warm-up](https://platewise.energetickangaroo16.chatgpt.site/#warmup) or [Energy in dark mode](https://platewise.energetickangaroo16.chatgpt.site/?theme=dark#energy).
-- **Browser** - [Download index.html](https://raw.githubusercontent.com/bhbmaster/bench-plate-calculator/main/index.html) and open the saved file in a modern browser. If the link displays code, use Save As or the download button on [the file page](index.html). All CSS, JavaScript and graphics are inline. No install, build or network connection is needed to run it.
+- **Live app** - [All Combos](https://platewise.energetickangaroo16.chatgpt.site/#combos) shows every reachable barbell weight without a goal. Try [Dumbbells](https://platewise.energetickangaroo16.chatgpt.site/#dumbbells), [Spinlock](https://platewise.energetickangaroo16.chatgpt.site/#spinlock), [Warm-up](https://platewise.energetickangaroo16.chatgpt.site/#warmup) or [Energy in dark mode](https://platewise.energetickangaroo16.chatgpt.site/?theme=dark#energy).
+- **Browser** - [Download index.html](https://raw.githubusercontent.com/bhbmaster/bench-plate-calculator/main/index.html) and open the saved file in a modern browser. If the link displays code, use Save As or the download button on [the file page](index.html). Calculations, charts and interactive diagrams work offline. External product photos and source links require an internet connection.
 - **Terminal** - See [CLI quick start](#cli-quick-start) for calculations, JSON, CSV and graphs.
 
 ![A setup card exported from the app for 300 lb, with two 45s, a 35 and a 2.5 on each side](examples/300-lb.svg)
@@ -18,18 +18,39 @@ Platewise follows your device's light or dark theme by default. Use the toggle i
 |---|---|
 | Calculator | Enter a total, use + or - to step between reachable weights, or select a bar in the chart. Pick a setup, save its diagram as SVG or open **Warm-up** or **Energy** with that weight filled in. |
 | Calculator / Rack overview | Toggle between the number of setups and the fewest plates. **Full report** saves a printable HTML file with both charts, all combinations and a minimum setup diagram for each total. Racks with over 500 weights use text for the load lists. |
-| Calculator / All combinations | Filter by totals such as `225, 300`. Switch between all recipes, tied minimums and diagrams. Print the filtered list or export the entire rack as CSV or JSON. |
+| Calculator / All combinations | Filter by totals such as `225, 300`. Switch between all recipes, tied minimums and diagrams. Change the page size or show **All**. Print the filtered list or export the entire rack as CSV or JSON. |
 | All Combos / All combinations | **Use full range** starts checked. Expand any reachable total or select a chart bar to see every setup. Tap a setup to see it on the barbell. Uncheck the box to set an upper limit. CSV and JSON follow the displayed range. |
 | All Combos / Minimum set | See the fewest plates to own for every 5 lb or 2.5 kg step from the bare bar. Uncheck **Use full range** to compare goals such as `225, 300` in lb. Select any tied set to update its loading guide and CSV. My rack sets purchase limits for this mode. |
 | Warm-up | Pick a target you can load. Follow the [plate changes](#warm-up-loading-guide) on each side from the bare bar to that weight. |
-| Dumbbells | Choose the model and expansion stage, if applicable. Select a weight to see its selector setting, load per hand and matched pair total. Check for gaps before planning a jump. |
-| Energy | Enter the total load, vertical rise, reps and sets. Compare [work per rep, set and lift volume](#energy-and-volume) for two loads. Optionally estimate calories for the whole session. |
+| Dumbbells | Choose a selector model or [Spinlock](#spinlock-dumbbells). Select a weight to see its dial, block setting or plates per end. View weights per hand, matched pairs where available and gaps between loads. |
+| Energy | Enter the total load, vertical rise, reps and sets. Compare [work for two loads](#energy-and-volume) and browse [energy equivalents](#energy-equivalents) for one rep, one set or the whole exercise. Optionally estimate calories for the whole session. |
 | Training plan | Set your working weights, set and rep targets, jump, days, start date and ready sessions per jump. Switch between weight milestones and individual visits. Export a CSV or tentative calendar (.ics). |
 | Workout log | Record, edit or remove a workout or skip. Open **Energy** from any non-skipped workout. Each exercise has its own history and plan. Export the log as CSV. |
 
 Both **All Combos** views recalculate when you change the bar or rack. Submitting a blank field restores the full range. Entering 1000 lb with the example rack uses its 560 lb maximum. In **All combinations**, a 300 lb limit shows 52 weights and 288 setups. The full range shows 104 weights and 576 setups.
 
 A rack can have gaps. For example, a 45 lb bar with four 45 lb plates reaches 45, 135 and 225 lb. **All combinations** includes all three. **Minimum set** stops at the bar because the first 5 lb step is unavailable.
+
+### Browsing long lists
+
+In Calculator, All Combos, Spinlock, the loading guide, Training plan and Workout log, look for **Per page** above a long list. Choose 10, 25, 50, 100 or **All**. Some views also offer their original page size. Use the arrows to move between pages. Changing page size keeps filters, weight limits, charts and exports intact. See [terminal paging](#terminal-paging) for the command-line version.
+
+### Personal settings
+
+Open **Energy settings** from Calculator, Energy or Dumbbells. Save the starting values for **Energy** once and edit them as needed for individual calculations. The training plan and log keep their own set and rep counts.
+
+| Field | How Platewise uses it |
+|---|---|
+| Height in inches or cm | Scales the example vertical rise for each exercise. The reference height is 70 in (177.8 cm). |
+| Body weight in lb or kg | Shared with the training plan's protein calculation. Your saved weight also pre-fills the session estimate. Choose its unit independently of the plate display. |
+| Reps and sets | Energy starts with 8 reps per set and 3 sets. Opening a logged workout uses the sets and reps you recorded. |
+| Measured rise in inches | Replaces the height estimate for that exercise only. Measure the vertical change in the weight's height between the bottom and top of one rep. |
+
+For example, set your height once, then enter the actual rise for bench press. Squat and curl still use their own [estimated rises](#vertical-rise-by-exercise).
+
+The profile displays approximate shoulder-to-wrist and hip-to-ankle distances using [human segment proportions, Table 6-1](https://doras.dcu.ie/19487/1/Shaw_Voon_Wong_20130725140222.pdf#page=305). These are rough estimates. The height-based rise uses the separate example values below.
+
+Choose **1 rep**, **1 set** or **Exercise** beside the comparison. Use **JSON with comparisons** on Energy for the same extra fields as `--equivalents --json -`. On Dumbbells, the exercise picker starts with curls. **Matching pair** counts both dumbbells moving once per rep.
 
 ### Example training block
 
@@ -63,7 +84,7 @@ Sources include [ISSN on protein](https://pubmed.ncbi.nlm.nih.gov/28642676/), [M
 
 ### Privacy and limits
 
-The app keeps the rack, training plan body weight, plans and logs in this browser's local storage when available. **Back up data** saves a plain JSON file for **Restore** on another device. Keep it private. The theme preference is stored separately and excluded from backups. Body weight entered in **Energy** stays in memory for the open page and is independent of your training plan. Energy exports can include body weight if you opt into the session estimate.
+The app keeps your rack, personal settings, plans and logs in this browser's local storage when available. **Back up data** saves a plain JSON file for **Restore** on another device. This includes your profile, such as height, body weight and exercise defaults. Keep backups private. The theme preference is stored separately and excluded from backups. Energy exports can include body weight when you use the session estimate.
 
 Browser storage for local files can vary. Make a backup before moving or replacing the HTML file, clearing data or switching browsers. If local storage is unavailable, back up before closing the page.
 
@@ -85,11 +106,17 @@ python3 bench_plates.py --csv combinations.csv
 # List every way to load 225 lb.
 python3 bench_plates.py 225 --all
 
+# Show the second page of reachable weights, 10 totals per page.
+python3 bench_plates.py --max --all --page-size 10 --page 2
+
 # Mix plate units and show every reachable total in kg.
 python3 bench_plates.py --bar 20kg --plates "45lb:2,20kg:2,2.5:2" --unit kg --max --all
 
 # List the 27 settings for a fully expanded PowerBlock EXP 90.
 python3 bench_plates.py --dumbbell powerblock
+
+# Find balanced loads and the plates for each end of a Yes4All dumbbell.
+python3 bench_plates.py --dumbbell dwp2
 
 # Find the smallest set to buy for each goal.
 python3 bench_plates.py --plan 225 300
@@ -146,7 +173,7 @@ The terminal prints converted rack totals to four decimal places. Use that displ
 
 ## Adjustable dumbbells
 
-Choose [Dumbbells](https://platewise.energetickangaroo16.chatgpt.site/#dumbbells) or use `--dumbbell`. The presets use nominal selector weights. Switch between **Per hand** and **Matching pair** to see a single dumbbell or two dumbbells at the same setting. Switching units converts the result and leaves the physical selector unchanged. The app converts the pair before rounding, so doubling the rounded per-hand value can differ by 0.01.
+Choose [Dumbbells](https://platewise.energetickangaroo16.chatgpt.site/#dumbbells) or use `--dumbbell`. For loose plates with threaded collars, jump to [Spinlock dumbbells](#spinlock-dumbbells). For a pin or dial, choose one of the three selector presets below. Switch between **Per hand** and **Matching pair** to see a single dumbbell or two dumbbells at the same setting. Switching units converts the result and leaves the physical selector unchanged. The app converts the pair before rounding, so doubling the rounded per-hand value can differ by 0.01.
 
 | Preset and manufacturer's guide | CLI name | Per hand | Settings | Maximum pair |
 |---|---|---:|---:|---:|
@@ -191,7 +218,63 @@ Find the selected block row and the number of adders in the handle. Each cell is
 
 For example, Block 4 with one adder gives **47.5 lb per hand** and **95 lb for the pair**. At Stage 3, the eight missing 2.5 lb steps per hand are **12.5, 22.5, 32.5, 42.5, 52.5, 62.5, 72.5 and 82.5 lb**. The two adders together add 5 lb, so there is a 5 lb jump to the next block with no adders.
 
-**Missing a model?** Email [bhbmaster@gmail.com](mailto:bhbmaster@gmail.com?subject=Platewise%20preset%20request) with the model, units and a link to its weight chart, or [submit a pull request](https://github.com/bhbmaster/bench-plate-calculator/compare) to the [GitHub repository](https://github.com/bhbmaster/bench-plate-calculator). Include both implementations and a parity test for new presets.
+### Spinlock dumbbells
+
+Open [Dumbbells > Spinlock](https://platewise.energetickangaroo16.chatgpt.site/#spinlock) to start with the Yes4All DWP2. Choose a kit and a weight. The interactive diagram shows how to load one dumbbell. Product photos are linked where available. Use the plate markings and handle weight on your own kit if they differ from the example.
+
+1. **Handle** is the weight of one empty handle with both collars. Weigh these three pieces together to replace the nominal value.
+2. **Plates** counts every loose plate allocated to **one dumbbell, both ends combined**. For a matched pair, split your kit evenly between the two handles first. For example, 16 five-pound plates in the box become `5lb:8` per handle, giving up to four on each end. This list is independent of **My rack**.
+3. **Results** show every balanced setup. Repeat the displayed recipe on both ends. A leftover single of any size stays off the handle. Pair totals assume the same setup on each dumbbell. The single DL2Z has no pair total.
+
+All numbers in this table are in **lb**. Plate entries give **count x size** for one handle. The handle column includes the nominal allowance for both collars.
+
+| Kit | CLI name | Handles | Handle | Plates per handle | Reachable per hand |
+|---|---|---:|---:|---|---|
+| Yes4All D2CL, 40 lb | `d2cl` | 2 | 4 | 2 x 5, 2 x 3 | 4, 10, 14, 20 |
+| Yes4All 40 lb, alternate | `d2cl-alt` | 2 | 5 | 2 x 5, 2 x 2.5 | 5, 10, 15, 20 |
+| Yes4All D8UJ, 50 lb | `d8uj` | 2 | 4 | 2 x 7.5, 2 x 3 | 4, 10, 19, 25 |
+| Yes4All D1IB, 60 lb | `d1ib` | 2 | 4 | 2 x 8, 2 x 5 | 4, 14, 20, 30 |
+| Yes4All DL2Z, 52.5 lb | `dl2z` | 1 | 5 | 8 x 5, 2 x 2.5, 2 x 1.25 | 5-52.5 by 2.5 |
+| Yes4All DWP2, 105 lb | `dwp2` | 2 | 5 | 8 x 5, 2 x 2.5, 2 x 1.25 | 5-52.5 by 2.5 |
+| Yes4All 5ZWZ, 105 lb | `5zwz` | 2 | 5 | 8 x 5, 2 x 2.5, 2 x 1.25 | 5-52.5 by 2.5 |
+| Yes4All 200 lb | `yes4all200` | 2 | 5 | 8 x 10, 2 x 5, 2 x 2.5 | 5-100 by 5 |
+| Gold's Gym cast 40 lb | `golds40` | 2 | 3 | 2 x 6, 2 x 2.5 | 3, 8, 15, 20 |
+
+For **37.5 lb per hand** on the DWP2, put three 5 lb plates and one 1.25 lb plate on each end. The calculation is `5 + 2 * (3 * 5 + 1.25) = 37.5` lb. Both dumbbells together weigh 75 lb.
+
+```bash
+# Compare the two 40 lb Yes4All kits and the Gold's Gym cast kit.
+python3 bench_plates.py --dumbbell d2cl
+python3 bench_plates.py --dumbbell d2cl-alt
+python3 bench_plates.py --dumbbell golds40
+
+# Some 50 lb kits shipped with 8 lb plates in place of 7.5 lb plates.
+python3 bench_plates.py --dumbbell d8uj --plates "8lb:2,3lb:2"
+
+# Use a measured handle with collars and keep the preset plate counts.
+python3 bench_plates.py --dumbbell d1ib --handle 3.85lb --unit kg
+
+# Compare the single 52.5 lb kit with a pair and export all plate recipes.
+python3 bench_plates.py --dumbbell dl2z --json -
+python3 bench_plates.py --dumbbell 5zwz --csv pair.csv
+
+# Replace the plates for one handle and mix units.
+python3 bench_plates.py --dumbbell dwp2 --handle 2kg --plates "5kg:2,5lb:2,1.25kg:2" --unit kg
+
+# Save a dark chart, CSV and JSON for the 200 lb kit. Requires Matplotlib.
+python3 bench_plates.py --dumbbell yes4all200 --dark --report spinlock-report
+```
+
+`--handle` accepts up to four decimal places. `--plates` replaces the entire list for one handle. Use `size:count` with sizes in quarter-unit steps. Both options default to lb without a suffix. The display unit does not change the physical equipment. Spinlocks list every setup automatically. Check plate fit, available sleeve length and the manufacturer's limits separately.
+
+#### Component sources and variants
+
+- [Yes4All kit contents](https://www.walmart.com/ip/162392017) and [handle weights with collars](https://www.upexercise.com/yes4all-adjustable-dumbbells-50-00-pounds/) cover the classic kits. The [model list](https://manuals.plus/m/038f5d11a95d0c2d1829504a743480310fc018c805d5d6036d7b284660f73177) identifies the older product codes. The D8UJ with 8 lb plates reaches 26 lb per hand if the handle and collars weigh 4 lb.
+- [Yes4All's alternate 40 lb configuration](https://sportinggoods.yes4all.com/dumbbell) lists 2.5 lb and 5 lb plates. Its 5 lb base is inferred from the kit total. `d2cl-alt` is a Platewise label for this variant.
+- [Yes4All 5ZWZ](https://www.lowes.com/pd/Yes4All-105-lb-Cast-Iron-Adjustable-Dumbbell-Set-with-Connectors-and-Weight-Plates/105706504) uses the standard 105 lb pair as its starting inventory. Any connector for joining the dumbbells is excluded.
+- The [Gold's Gym cast set box](https://i.ebayimg.com/images/g/kxgAAeSwJr1pYWTS/s-l1600.webp) for [RSWB-GG040T-2](https://simaro.co/gold-s-gym-ajustable-elenco-conjunto-de-mancuernas-40-lbs) lists two 3 lb handles, four spin-lock collars, four 6 lb plates and four 2.5 lb plates. Those handles and plates already total 40 lb. The preset uses 3 lb as the base because the package gives no separate collar mass. The vinyl set uses different components.
+
+**Missing a model?** Email [bhbmaster@gmail.com](mailto:bhbmaster@gmail.com?subject=Platewise%20preset%20request) with the model, units and a link to its weight chart or parts list, or [submit a pull request](https://github.com/bhbmaster/bench-plate-calculator/compare) to the [GitHub repository](https://github.com/bhbmaster/bench-plate-calculator). Include both implementations and a parity test for new presets.
 
 ## Warm-up loading guide
 
@@ -222,7 +305,7 @@ Each row uses a minimum-plate setup, heaviest first. Keep all consecutive matchi
 
 [![Platewise in dark mode comparing work at 225 lb and 125 lb over three sets of eight](examples/platewise-dark.jpg)](https://platewise.energetickangaroo16.chatgpt.site/?theme=dark#energy)
 
-**Energy** and `--work` estimate how much work goes into raising the load. Enter the total weight, including the bar, and the vertical rise of the weight in one rep. For a curved path such as a curl, measure the height difference between the bottom and top. The calculation is independent of your rack.
+**Energy** and `--work` estimate the mechanical work of raising the load in joules (J). Enter the total weight, including the bar, and the vertical rise of the weight in one rep. For a curved path such as a curl, measure the height difference between the bottom and top. The calculation is independent of your rack. For an estimate of the energy your body uses over a full workout, see [Optional session calories](#optional-session-calories).
 
 ```bash
 # Three sets of eight at 125 lb and 225 lb, with the same rise.
@@ -242,7 +325,59 @@ python3 bench_plates.py --work 80kg --compare 125lb --unit kg
 
 The first example raises each load a cumulative 10.973 m over 24 reps. The [gravitational potential energy equation](https://openstax.org/books/college-physics-2e/pages/7-3-gravitational-potential-energy) gives positive work per rep in joules as `(lb * 0.45359237) * 9.80665 * (inches * 0.0254)`. Multiply by reps for one set, then by sets for the total. Volume is `lb * reps * sets`. This model excludes lowering the load and moving your body. The joules alone cannot determine calorie burn.
 
-`--work` and `--compare` accept total loads up to the equivalent of 10,500 lb. `--travel` defaults to 18 inches and must be positive, up to 200 inches. `--reps` and `--sets` default to 8 and 3 and each accept integers from 1 to 1,000.
+`--work` and `--compare` accept total loads up to the equivalent of 10,500 lb. `--reps` and `--sets` default to 8 and 3 and each accept integers from 1 to 1,000. The terminal takes settings from the command line each time. It has no access to the browser profile.
+
+### Vertical rise by exercise
+
+Use a measured rise for the best estimate. If you leave it blank, Platewise starts with an example for the exercise and scales it using `reference rise * height in inches / 70`. This is a rough illustration. Two people of the same height can have different limb lengths, ranges of motion and lifting techniques.
+
+| Exercise | CLI `--exercise` | Reference rise at 70 in |
+|---|---|---:|
+| Flat bench press | `bench` (default) | 18 in |
+| Incline bench press | `incline` | 18 in |
+| Decline bench press | `decline` | 18 in |
+| Back squat | `squat` | 22 in |
+| Deadlift | `deadlift` | 22 in |
+| EZ-bar curl | `curl` | 16 in |
+| Overhead press | `press` | 22 in |
+| Barbell row | `row` | 14 in |
+| Trap bar deadlift | `trap` | 20 in |
+| Front squat | `front` | 22 in |
+| Hip thrust | `hip` | 12 in |
+| Custom lift | `custom` | 18 in |
+
+**Flat, incline and decline bench** are separate options in Energy. Each can have its own measured rise. The bench angle alone does not give the bar's vertical displacement. If the same load rises the same vertical distance, the calculated work per rep is the same for all three.
+
+```bash
+# At 72 inches tall, the example squat rise is about 22.63 inches.
+python3 bench_plates.py --work 100kg --unit kg --exercise squat --height-in 72 --reps 6 --sets 4
+
+# Specify height in centimeters instead.
+python3 bench_plates.py --work 50 --exercise curl --height-cm 180 --reps 10
+
+# A measured 15.5-inch rise takes precedence over the height estimate.
+python3 bench_plates.py --work 50 --exercise curl --height-cm 180 --travel 15.5 --reps 10
+
+# Compare your own measured rises on incline and decline bench.
+python3 bench_plates.py --work 125 --exercise incline --travel 17.5
+python3 bench_plates.py --work 125 --exercise decline --travel 16
+```
+
+Use either `--height-in` (24-120 inches) or `--height-cm` (60.96-304.8 cm), or omit both for the 70-inch reference height. `--travel` is always in inches, must be positive and can be up to 200 inches.
+
+### Energy equivalents
+
+Use the arrows to browse comparisons for **one rep**, **one set** and **the whole exercise** (all sets of the selected lift). Each comparison divides the mechanical work in joules by the energy of one example. Platewise skips comparisons below one whole example and shows the largest qualifying energy per example first. Terminal text shows the top match in each category by default.
+
+```bash
+# List all qualifying equivalents for the primary load.
+python3 bench_plates.py --work 225 --reps 8 --sets 3 --equivalents
+
+# Include the equivalent values in JSON.
+python3 bench_plates.py --work 225 --equivalents --json -
+```
+
+For example, a 10 W light uses 600 J in one minute. At 225 lb with an 18-inch rise, one rep takes 457.59 J of mechanical work, so that comparison stays hidden. Eight reps take 3,660.71 J, so the light appears at **6.10 minutes** per set. The comparisons use rated input power for appliances. They do not estimate calories burned or include the energy of lowering the weight.
 
 ### Optional session calories
 
@@ -290,7 +425,7 @@ The rack report includes `combinations.csv`, `loads.json`, `overview.png` and `b
 
 Warm-up reports contain `warmup.csv`, `warmup.json` and `warmup.png`. Energy reports use `work.csv`, `work.json` and `work.png`. If a session estimate is included, the CSV records it on the primary work row only. The graph shows joules.
 
-Dumbbell reports include `dumbbells.csv`, `dumbbells.json` and `dumbbells.png`. Each CSV row gives the setting, per-hand weight and paired weight. The JSON also lists the missing steps.
+Dumbbell reports include `dumbbells.csv`, `dumbbells.json` and `dumbbells.png`. CSV has one row per selector setting or balanced spinlock setup. A weight with multiple setups appears on multiple rows. The pair column is blank for a single-handle kit.
 
 ## JSON and cross-checks
 
@@ -318,14 +453,35 @@ A dash after `--json` suppresses normal text for piping. Plate count vectors fol
 | Purchase | `plans[].kits[].counts` counts the whole set. `through_lb` gives its continuous coverage. |
 | Warm-up | `target_lb` is the final load. Each `warmup` row includes the nominal `percent`, actual `total_lb` and one `per_side` count vector. `remove_lb` and `add_lb` list individual plate weights in the order to move them on each side. |
 | Barbell modes with kg | Any kg bar, kg plate size or kg output uses `unit` for results and preserves the original markings in `bar` and `sizes` (e.g. `"20kg"`). Numerical fields are `total`, `target`, `goal` and `through` as applicable. Warm-up `remove` and `add` list plate markings. |
-| Dumbbells | `model`, `name`, `stage`, `unit` and `native_unit` identify the preset and units. Each `settings` row includes `selector`, `blocks`, `adders`, `per_hand` and `pair`. The `missing` list gives per-hand gaps in the output unit. NUOBELL uses `null` for stage, blocks and adders. |
+| Selector dumbbells | `model`, `name`, `stage`, `unit` and `native_unit` identify the preset and units. Each `settings` row includes `selector`, `blocks`, `adders`, `per_hand` and `pair`. The `missing` list gives per-hand gaps in the output unit. NUOBELL uses `null` for stage, blocks and adders. |
+| Spinlock dumbbells | `handles` counts supplied handles. `handle` includes collars. `sizes` and `counts` describe the inventory for one dumbbell. Each `settings` row groups every `per_side` count vector for one `per_hand` load. The `pair` value is `null` for one handle. |
 | Energy | `work` and optional `comparison` contain `total_lb`, `travel_in`, `reps`, `sets`, `joules_per_rep`, `joules_per_set`, `joules_total`, `volume_lb` and `distance_m`. The CLI adds `total_kg` and `volume_kg` for kg output. Optional `session` contains `minutes`, `body_kg`, `mets` and `gross_kcal`. |
+| Energy equivalents | Add `--equivalents` to `--work` to include `equivalents.rep`, `equivalents.set` and `equivalents.exercise` in JSON. Each list contains a `label`, `joules` per example and `count` for the primary load. |
 
-The tests execute the JavaScript embedded in the app and compare it with the Python process. They check parsed JSON, byte-for-byte CSV, all 104 default purchase goals, mixed racks, dumbbell settings, odd counts, gaps, quarter-pound plates and invalid inputs. They also check warm-up rounding and plate changes, work at two loads and session estimates in both weight units. Extra tests cover the browser-only training, nutrition, shopping, log and export logic using a small DOM adapter. No npm packages or Matplotlib are required for the test suite.
+Spinlock `missing` lists gaps starting at the handle weight, in steps of the greatest common divisor of the available plate-pair weights. For example, paired 3 lb and 5 lb plates add 6 and 10 lb, so the gap check uses 2 lb steps. An empty list means every step is covered. The list is `null` for mixed plate units or more than 5,000 intervals. The actual setups are still listed.
+
+The tests execute the JavaScript embedded in the app and compare it with the Python process. They check parsed JSON, byte-for-byte CSV, all 104 default purchase goals, mixed racks, selector settings, spinlock presets and overrides, odd counts, gaps, quarter-pound plates and invalid inputs. They also check warm-up rounding and plate changes, work at two loads and session estimates in both weight units. Extra tests cover the browser-only training, nutrition, shopping, log and export logic using a small DOM adapter. No npm packages or Matplotlib are required for the test suite.
 
 ## Find every combination for a rack
 
 The default rack makes **104 weights from 45 to 560 lb** in 5 lb steps, with **576 balanced setups**. The two ways to load 65 lb, for example, are one 10 or two 5s on each side.
+
+### Terminal paging
+
+Terminal text shows all selected results by default. Use `--page-size N` to show the first page, then add `--page N` to select another page, starting at 1. `--page-size all` restores the full list. Paging applies only to terminal text. CSV, graphs, reports and JSON, including `--json -`, still cover the full selection.
+
+```bash
+# Weights 11-20 of the 104 default totals, including every matching setup.
+python3 bench_plates.py --max --all --page-size 10 --page 2
+
+# The first five dumbbell loads, with the complete inventory exported to CSV.
+python3 bench_plates.py --dumbbell dwp2 --page-size 5 --csv dumbbells.csv
+
+# Show all warm-up steps.
+python3 bench_plates.py --warmup 225 --page-size all
+```
+
+For barbell and spinlock loads, each weight counts once even if it has several plate setups. The other lists count purchase goals, warm-up steps or dumbbell selector settings. Use `--all` in barbell mode to expand every matching setup, and `--max` to include every reachable weight.
 
 ### Print the full range in the terminal
 

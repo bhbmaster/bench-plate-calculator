@@ -4,10 +4,13 @@ import argparse
 import csv
 import itertools
 import json
+import math
+import re
 import os
 import sys
 from bisect import bisect_right
 from collections import defaultdict
+from decimal import Decimal, ROUND_HALF_UP
 from fractions import Fraction
 from pathlib import Path
 
@@ -212,10 +215,55 @@ def lifting_work(weight, travel, reps, sets, unit):
     return result
 
 
+# Illustrative vertical rises in inches for a 70 in lifter. A measured
+# height difference of the bar takes precedence over this rough model.
+BASE_RISE = {"bench": 18, "incline": 18, "decline": 18, "squat": 22, "deadlift": 22,
+             "curl": 16, "press": 22, "row": 14, "trap": 20, "front": 22, "hip": 12, "custom": 18}
+
+
+def height_inches(args):
+    if args.height_cm is not None:
+        return args.height_cm / 2.54
+    return args.height_in if args.height_in is not None else 70
+
+
+def estimated_rise(exercise, height):
+    rise = BASE_RISE[exercise] * height / 70
+    # Match JavaScript's toFixed(4), including exact half-way cases.
+    return numeric(float(Decimal.from_float(rise).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)))
+
+
+# Descending joules. Electric examples assume the stated input power.
+EQUIVALENTS = (
+    ("lifting a 1,500 kg car 10 m", 1500 * GRAVITY * 10),
+    ("running a 1 kW microwave for a minute", 60000),
+    ("lifting a 1,500 kg car 1 m", 1500 * GRAVITY),
+    ("running a 1 kW kettle for 5 seconds", 5000),
+    ("lifting a 1,500 kg car 10 cm", 1500 * GRAVITY * .1),
+    ("running a 10 W light for a minute", 600),
+    ("lifting a 20 kg suitcase 1 m", 20 * GRAVITY),
+    ("lifting a 5 kg bag 1 m", 5 * GRAVITY),
+    ("lifting 1 kg 1 m", GRAVITY),
+    ("running a 1 W light for a second", 1),
+    ("lifting a 5 g coin 10 cm", .005 * GRAVITY * .1),
+)
+
+
+def work_equivalents(work):
+    """Each example must fit at least once in the primary load's mechanical work."""
+    values = {"rep": work["joules_per_rep"], "set": work["joules_per_set"],
+              "exercise": work["joules_total"]}
+    return {key: [{"label": label, "joules": j, "count": total / j}
+                  for label, j in EQUIVALENTS if total >= j] for key, total in values.items()}
+
+
 def work_report(args, parser):
     if any(w is not None and not (SCALE // 4 <= w <= 10500 * SCALE) for w in (args.work, args.compare)):
         parser.error("Use a total weight from 0.25 to 10500 lb.")
-    travel = 18 if args.travel is None else args.travel
+    height = height_inches(args)
+    if not 24 <= height <= 120:
+        parser.error("Use a height from 24 to 120 inches or 60.96 to 304.8 cm.")
+    travel = args.travel if args.travel is not None else estimated_rise(args.exercise or "bench", height)
     reps = 8 if args.reps is None else args.reps
     sets = 3 if args.sets is None else args.sets
     if not 0 < travel <= 200:
@@ -225,6 +273,8 @@ def work_report(args, parser):
     report = {"work": lifting_work(args.work, travel, reps, sets, args.unit)}
     if args.compare is not None:
         report["comparison"] = lifting_work(args.compare, travel, reps, sets, args.unit)
+    if args.equivalents:
+        report["equivalents"] = work_equivalents(report["work"])
     if args.session is not None:
         if not 1 <= args.session <= 1440:
             parser.error("--session must be from 1 to 1440 minutes.")
@@ -242,16 +292,26 @@ def work_report(args, parser):
     return report
 
 
-def print_work(report, unit):
-    work = report["work"]
+def print_work(report, args):
+    work, unit = report["work"], args.unit
     print("Positive work on the load during the upward movement (joules).")
-    print(f"{work['sets']} sets x {work['reps']} reps, {work['travel_in']:g} in of vertical travel per rep.")
+    exercise = args.exercise or "bench"
+    if args.travel is None:
+        print(f"Rough {exercise} estimate using a height of {height_inches(args):g} in. "
+              "Use --travel for your measured vertical rise.")
+    print(f"{work['sets']} sets x {work['reps']} reps, {work['travel_in']:.12g} in of vertical travel per rep.")
     for key in ("work", "comparison"):
         if key in report:
             row = report[key]
             print(f"{row['total_' + unit]:.12g} {unit}: {row['joules_per_rep']:,.2f} J per rep, "
                   f"{row['joules_per_set']:,.2f} J per set, {row['joules_total']:,.2f} J total.")
             print(f"  Volume: {row['volume_' + unit]:,.14g} {unit}. Total upward travel: {row['distance_m']:,.3f} m.")
+    examples = report.get("equivalents") or work_equivalents(work)
+    if any(examples.values()):
+        print("Energy comparisons for the primary load (appliances use rated input power).")
+        for period, matches in examples.items():
+            for item in (matches if args.equivalents else matches[:1]):
+                print(f"  {period.capitalize():>8}  {item['count']:,.2f} x {item['label']}")
     print("Mechanical work alone cannot tell you how many calories you burned.")
     if "session" in report:
         s = report["session"]
@@ -517,6 +577,31 @@ def purchase_graph(path, bar, choices, goals, fmt, dark=False):
     save_chart(plt, fig, path, dark, dpi=190)
 
 
+def positive_int(value):
+    if not value.isdecimal() or int(value) < 1:
+        raise argparse.ArgumentTypeError("Use a positive whole number.")
+    return int(value)
+
+
+def page_size(value):
+    return None if value.lower() == "all" else positive_int(value)
+
+
+def text_page(items, args, parser, kind="weights"):
+    """Slice only the terminal listing. Preserve all rows for graphs and exports."""
+    if args.page_size is None:
+        return items
+    size, total = args.page_size, len(items)
+    pages = (total + size - 1) // size
+    if args.page > pages:
+        parser.error(f"Select a page from 1 to {pages} for these {kind}.")
+    start = (args.page - 1) * size
+    stop = min(start + size, total)
+    if args.json != Path("-"):
+        print(f"Page {args.page} of {pages} ({kind} {start + 1}-{stop} of {total})")
+    return items[start:stop]
+
+
 def plan_purchases(args, parser, fmt):
     limit = coverage(args.bar, args.plates, fmt.step)
     if args.max_range or (fmt.tagged and not args.targets):
@@ -532,6 +617,7 @@ def plan_purchases(args, parser, fmt):
     goals = sorted(set(goals))
     if goals[-1] > limit:
         parser.error(f"This inventory covers every {fmt.interval} step only through {fmt.show(limit)} {fmt.unit}.")
+    shown = text_page(goals, args, parser, "goals")
     steps = range(args.bar, goals[-1] + fmt.step, fmt.step)
     options = minimum_racks(args.bar, args.plates, steps if args.overview else goals, fmt.step)
     plans = {goal: options[goal][0] for goal in goals}
@@ -541,7 +627,8 @@ def plan_purchases(args, parser, fmt):
     if args.json != Path("-"):
         if limit == args.bar:
             print(f"The first {fmt.interval} jump is unavailable. Use --max without --plan for all attainable loads.")
-        for goal, rack in plans.items():
+        for goal in shown:
+            rack = plans[goal]
             print(f"{fmt.show(args.bar)} to {fmt.show(goal)} {fmt.unit}: {sum(rack.values())} plates minimum.")
             kits = options[goal] if args.all else [rack]
             for kit in kits:
@@ -598,7 +685,110 @@ DUMBBELLS = {
 }
 
 
-def dumbbell_report(model, stage=None, unit="lb"):
+# Name, supplied handles, nominal handle with both collars, and plate counts
+# available on ONE dumbbell. Pair kits are split evenly between their handles.
+SPINLOCKS = {
+    "d2cl": ("Yes4All D2CL", 2, "4lb", "5:2,3:2"),
+    "d2cl-alt": ("Yes4All 40 lb (2.5 lb plates)", 2, "5lb", "5:2,2.5:2"),
+    "d8uj": ("Yes4All D8UJ", 2, "4lb", "7.5:2,3:2"),
+    "d1ib": ("Yes4All D1IB", 2, "4lb", "8:2,5:2"),
+    "dl2z": ("Yes4All DL2Z", 1, "5lb", "5:8,2.5:2,1.25:2"),
+    "dwp2": ("Yes4All DWP2", 2, "5lb", "5:8,2.5:2,1.25:2"),
+    "5zwz": ("Yes4All 5ZWZ", 2, "5lb", "5:8,2.5:2,1.25:2"),
+    "yes4all200": ("Yes4All 200 lb", 2, "5lb", "10:8,5:2,2.5:2"),
+    "golds40": ("Gold's Gym 40 lb", 2, "3lb", "6:2,2.5:2"),
+}
+
+
+def spinlock_report(model, unit, handle=None, plates=None):
+    """Enumerate balanced loads on one handle before converting or doubling."""
+    name, handles, base, spec = SPINLOCKS[model]
+    handle = base if handle is None else str(handle)
+    if not re.fullmatch(r"\s*(?:\d+\.?\d{0,4}|\.\d{1,4})\s*(?:lb|kg)?\s*", handle, re.I):
+        raise ValueError("Give the handle and collars in lb or kg with up to four decimal places.")
+    mass, native = parse_mass(handle, quarter=False)
+    if not 0 < mass <= 500 * SCALES[native]:
+        raise ValueError("Use a positive handle weight up to 500 in its marked unit.")
+    handle_label = f"{float(mass / SCALES[native]):.4f}".rstrip("0").rstrip(".") + native
+    labels = {}
+    rack = inventory(spec if plates is None else plates, labels)
+    if (len(rack) > 14 or any(n > 100 for n in rack.values())
+            or any(s > 500 * SCALES[labels[s][-2:]] for s in rack)
+            or sum(s * n for s, n in rack.items()) > 10000 * SCALE
+            or math.prod(n // 2 + 1 for n in rack.values()) > 50000):
+        raise ValueError("Use up to 14 sizes, 500 lb or kg each, 100 per size, "
+                         "10,000 lb of plates and 50,000 balanced setups per handle.")
+
+    def display(ticks):
+        return numeric(round(float(ticks / SCALES[unit]), 4))
+
+    groups = enumerate_loads(mass, rack)
+    settings = [{"per_hand": display(w), "pair": display(2 * w) if handles == 2 else None,
+                 "per_side": vectors} for w, vectors in groups.items()]
+    # Unmatched plates contribute neither to paired loads nor to their increment.
+    paired = [s for s, n in rack.items() if n >= 2]
+    missing = []
+    if paired:
+        step = 2 * math.gcd(*paired)
+        span = (max(groups) - mass) // step
+        if len({labels[s][-2:] for s in paired}) > 1 or span > 5000:
+            missing = None
+        else:
+            missing = [display(mass + i * step) for i in range(1, span) if mass + i * step not in groups]
+    return {"model": model, "name": name, "unit": unit, "handles": handles, "handle": handle_label,
+            "sizes": [labels[s] for s in rack], "counts": list(rack.values()),
+            "settings": settings, "missing": missing}
+
+
+def spinlock_recipe(sizes, vector):
+    return " + ".join(f"{n} x {label}" if n > 1 else label
+                      for label, n in zip(sizes, vector) if n) or "bare handle"
+
+
+def print_spinlock(report, measured, shown):
+    sizes, counts, rows = report["sizes"], report["counts"], report["settings"]
+    unit, pair = report["unit"], report["handles"] == 2
+    setups = sum(len(row["per_side"]) for row in rows)
+    print(f"{report['name']} / {len(rows)} weights / {setups} balanced setups / results in {unit}")
+    basis = "specified" if measured else "nominal"
+    print(f"Handle including both collars: {report['handle']} ({basis}).")
+    print("Plates per handle: " + ", ".join(f"{n} x {s}" for s, n in zip(sizes, counts)))
+    odd = [s for s, n in zip(sizes, counts) if n % 2]
+    if odd:
+        print("One unpaired plate excluded per handle for each of: " + ", ".join(odd))
+    if not pair:
+        print("Single dumbbell. No matching pair included.")
+    print("Repeat each setup on both ends of the handle. Check sleeve space and limits.")
+    pair_label = f"{'Pair':>12}" if pair else ""
+    print(f"{'Per hand':>12}{pair_label}  Plates on each end")
+    for row in shown:
+        pair_value = f"{row['pair']:>12}" if pair else ""
+        for vector in row["per_side"]:
+            print(f"{row['per_hand']:>12}{pair_value}  {spinlock_recipe(sizes, vector)}")
+    if report["missing"] is None:
+        print("Gap list omitted for mixed plate units or more than 5,000 intervals.")
+    else:
+        gaps = ", ".join(map(str, report["missing"])) or "none"
+        print(f"Missing per hand at the common plate-pair increment ({unit}): {gaps}")
+
+
+def write_spinlock_csv(path, report):
+    sizes = report["sizes"]
+    with path.open("w", newline="", encoding="utf-8") as output:
+        writer = csv.writer(output)
+        writer.writerow(["model", "unit", "per_hand", "pair", "plates_per_hand", "per_side",
+                         *[f"{s[:-2]}_{s[-2:]}_count_per_side" for s in sizes]])
+        for row in report["settings"]:
+            for v in row["per_side"]:
+                writer.writerow([report["model"], report["unit"], row["per_hand"], row["pair"],
+                                 2 * sum(v), spinlock_recipe(sizes, v), *v])
+
+
+def dumbbell_report(model, stage=None, unit="lb", handle=None, plates=None):
+    if model in SPINLOCKS:
+        if stage is not None:
+            raise ValueError("--stage is only available with --dumbbell powerblock.")
+        return spinlock_report(model, unit, handle, plates)
     name, native, step = DUMBBELLS[model]
     if model == "powerblock":
         stage = 3 if stage is None else stage
@@ -641,12 +831,23 @@ def dumbbell_graph(path, report, dark=False):
     colors = DARK_SERIES if dark else ("#146d67", "#345bb8")
     settings = report["settings"]
     indices = range(len(settings))
-    ax.bar([i + .21 for i in indices], [s["pair"] for s in settings], color=colors[1], width=.39, label="Matching pair")
-    ax.bar([i - .21 for i in indices], [s["per_hand"] for s in settings], color=colors[0], width=.39, label="Per hand")
-    ax.set_xticks(indices, [str(s["per_hand"]) for s in settings], rotation=60, fontsize=8)
+    pair = settings[0]["pair"] is not None
+    if len(settings) > 100:
+        if pair:
+            ax.plot(indices, [s["pair"] for s in settings], color=colors[1], label="Matching pair")
+        ax.plot(indices, [s["per_hand"] for s in settings], color=colors[0], label="Per hand")
+        ax.set_ylim(bottom=0)
+    else:
+        if pair:
+            ax.bar([i + .21 for i in indices], [s["pair"] for s in settings], color=colors[1],
+                   width=.39, label="Matching pair")
+        ax.bar([i - .21 if pair else i for i in indices], [s["per_hand"] for s in settings],
+               color=colors[0], width=.39 if pair else .7, label="Per hand")
+    ticks = indices[::math.ceil(len(indices) / 28)]
+    ax.set_xticks(ticks, [str(settings[i]["per_hand"]) for i in ticks], rotation=60, fontsize=8)
     ax.set_xlabel(f"Per-hand settings ({report['unit']})")
     ax.set_ylabel(f"Total weight ({report['unit']})")
-    stage = f" / Stage {report['stage']}" if report["stage"] else ""
+    stage = f" / Stage {report['stage']}" if report.get("stage") else ""
     ax.set_title(f"{report['name']}{stage} / {len(settings)} settings", loc="left", weight="bold",
                  color=DARK_INK if dark else "black")
     ax.legend(loc="upper left")
@@ -655,9 +856,10 @@ def dumbbell_graph(path, report, dark=False):
 
 def run_dumbbell(args, parser):
     try:
-        report = dumbbell_report(args.dumbbell, args.stage, args.unit or "lb")
-    except ValueError as exc:
+        report = dumbbell_report(args.dumbbell, args.stage, args.unit, args.handle, args.plates)
+    except (argparse.ArgumentTypeError, ValueError) as exc:
         parser.error(str(exc))
+    shown = text_page(report["settings"], args, parser)
     if args.report:
         try:
             args.report.mkdir(parents=True, exist_ok=True)
@@ -666,9 +868,17 @@ def run_dumbbell(args, parser):
         args.json = args.json or args.report / "dumbbells.json"
         args.csv = args.csv or args.report / "dumbbells.csv"
         args.graph = args.graph or args.report / "dumbbells.png"
-    weights, unit, stage = report["settings"], report["unit"], report["stage"]
     if args.json:
         emit_json(args.json, report)
+    if args.graph:
+        dumbbell_graph(args.graph, report, args.dark)
+    if args.dumbbell in SPINLOCKS:
+        if str(args.json) != "-":
+            print_spinlock(report, args.handle is not None, shown)
+        if args.csv:
+            write_spinlock_csv(args.csv, report)
+        return
+    weights, unit, stage = report["settings"], report["unit"], report["stage"]
     if str(args.json) != "-":
         suffix = f" / Stage {stage}" if stage else ""
         print(f"{report['name']}{suffix} / {len(weights)} weights / results in {unit}")
@@ -677,7 +887,7 @@ def run_dumbbell(args, parser):
         if stage:
             print(f"Each hand in lb = 5 + 10 x blocks (0-{weights[-1]['blocks']}) + 2.5 x adders (0-2).")
         print(f"{'Selector':<12}{'Adders':>7}{'Per hand':>12}{'Pair':>10}")
-        for row in weights:
+        for row in shown:
             adders = row["adders"] if stage else "-"
             print(f"{row['selector']:<12}{adders:>7}{row['per_hand']:>12}{row['pair']:>10}")
         step = DUMBBELLS[args.dumbbell][2]
@@ -690,8 +900,6 @@ def run_dumbbell(args, parser):
             for row in weights:
                 writer.writerow([report["model"], stage, unit, row["selector"], row["blocks"],
                                  row["adders"], row["per_hand"], row["pair"]])
-    if args.graph:
-        dumbbell_graph(args.graph, report, args.dark)
 
 
 def build_parser():
@@ -700,14 +908,21 @@ def build_parser():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""Examples
   python3 bench_plates.py 225 300 --all
+  python3 bench_plates.py --max --all --page-size 10 --page 2
+  python3 bench_plates.py --dumbbell dwp2 --page-size 5 --page 3
   python3 bench_plates.py --bar 20kg --plates "20kg:2,45lb:2,1.25kg:2" --unit kg --max --all
   python3 bench_plates.py --bar 20kg --plates "20kg:2,45lb:2" --unit kg --warmup 60
   python3 bench_plates.py --dumbbell powerblock --stage 3 --unit kg --json -
   python3 bench_plates.py --dumbbell nuobell80 --report dumbbell-report
+  python3 bench_plates.py --dumbbell d2cl --unit kg
+  python3 bench_plates.py --dumbbell yes4all200 --handle 5lb --plates "10lb:8,5lb:2,2.5lb:2"
+  python3 bench_plates.py --dumbbell golds40 --dark --report spinlock-report
   python3 bench_plates.py --max --all --plates "45:6,35:2,25:4,10:4,5:6,2.5:2"
   python3 bench_plates.py --plan --max --report full-range
   python3 bench_plates.py --warmup 225 --json -
   python3 bench_plates.py --work 103.0913kg --compare 225lb --unit kg
+  python3 bench_plates.py --work 125 --exercise bench --height-in 70 --equivalents
+  python3 bench_plates.py --work 40 --exercise curl --height-cm 177.8 --equivalents --json -
   python3 bench_plates.py --work 125 --compare 225 --travel 18 --reps 8 --sets 3
   python3 bench_plates.py --work 125 --session 30 --body-kg 80 --mets 3.5
   python3 bench_plates.py --work 125 --compare 225 --dark --graph work.png
@@ -719,8 +934,9 @@ https://github.com/bhbmaster/bench-plate-calculator
     parser.add_argument("targets", nargs="*", metavar="WEIGHT",
                         help="Loads in --unit, or tagged 225lb or 60kg. Defaults to 225lb and 300lb with the example rack.")
     modes = parser.add_argument_group("Modes (default: load the bar)").add_mutually_exclusive_group()
-    modes.add_argument("--dumbbell", choices=DUMBBELLS,
-                       help="List every selector setting, loads per hand and per pair, and gaps.")
+    modes.add_argument("--dumbbell", choices=[*DUMBBELLS, *SPINLOCKS], type=str.lower, metavar="MODEL",
+                       help="All selector settings or balanced loads for one handle. "
+                            f"Selectors: {', '.join(DUMBBELLS)}. Spinlocks: {', '.join(SPINLOCKS)}.")
     modes.add_argument("--plan", action="store_true",
                        help="Find the smallest set covering every 5 lb step (2.5 kg with --unit kg) from the bar to each goal.")
     modes.add_argument("--warmup", metavar="WEIGHT",
@@ -730,19 +946,34 @@ https://github.com/bhbmaster/bench-plate-calculator
                             "Accepts decimal lb or kg totals (equivalent to 0.25-10500 lb).")
     parser.add_argument("--stage", type=int, choices=(1, 2, 3),
                         help="PowerBlock expansion stage (default 3).")
+    parser.add_argument("--handle", metavar="WEIGHT",
+                        help="Spinlocks only. Replace the weight of one handle including both collars "
+                             "with a measured value, e.g. 4.8lb or 2.2kg.")
     parser.add_argument("--unit", choices=("lb", "kg"), default="lb",
                         help="Unit for total weights and untagged targets (default lb).")
     rack = parser.add_argument_group("Bar and rack")
     rack.add_argument("--bar", metavar="WEIGHT", help="Empty bar (default 45 lb). Use 20kg for a metric bar.")
     rack.add_argument("--plates", metavar="WEIGHT:COUNT,...",
                       help=f"Plate counts, e.g. 45lb:4,20kg:2 (default {DEFAULT_PLATES}). "
-                           "Untagged plates and bars are always lb. Sizes use quarter-unit steps.")
+                           "On spinlocks, replace the plate counts for ONE handle, both ends combined. "
+                           "Untagged equipment weights are lb. Plate sizes use quarter-unit steps.")
     combos = parser.add_argument_group("All Combos and minimum sets")
     combos.add_argument("--max", dest="max_range", action="store_true",
                         help="Select every reachable total, or the last continuous step with --plan.")
     combos.add_argument("--all", action="store_true", help="List all setups or all tied minimum sets.")
     work = parser.add_argument_group("Work on the load (--work)")
-    work.add_argument("--travel", type=float, metavar="IN", help="Vertical rise per rep in inches (default: 18).")
+    work.add_argument("--exercise", choices=BASE_RISE, metavar="LIFT",
+                      help=f"Rough travel estimate (default bench). Options: {', '.join(BASE_RISE)}.")
+    height = work.add_mutually_exclusive_group()
+    height.add_argument("--height-in", type=float, metavar="IN",
+                        help="Height in inches for the travel estimate (24-120, default 70).")
+    height.add_argument("--height-cm", type=float, metavar="CM",
+                        help="Height in centimeters for the travel estimate (60.96-304.8).")
+    work.add_argument("--travel", type=float, metavar="IN",
+                      help="Measured vertical rise per rep in inches. Overrides the height and lift estimate.")
+    work.add_argument("--equivalents", action="store_true", default=None,
+                      help="Show all matching energy comparisons for one rep, one set and all sets. "
+                           "Include them in JSON. Default text shows the largest example for each.")
     work.add_argument("--reps", type=int, metavar="N", help="Reps per set (default: 8).")
     work.add_argument("--sets", type=int, metavar="N", help="Number of sets (default: 3).")
     work.add_argument("--compare", metavar="WEIGHT", help="Compare another load at the same rise, reps and sets.")
@@ -755,6 +986,12 @@ https://github.com/bhbmaster/bench-plate-calculator
     session.add_argument("--mets", type=float, choices=(3.5, 5, 6), metavar="{3.5,5,6}",
                          help="Average effort in METs. Use 3.5 for mixed lifts (default), 5 for squats or deadlifts, "
                               "or 6 for vigorous lifting. Gross kcal includes resting energy.")
+    pages = parser.add_argument_group("Terminal listings")
+    pages.add_argument("--page-size", type=page_size, metavar="N|all",
+                       help="Show N weights, purchase goals or warm-up steps per page (default all). "
+                            "Keeps tied setups together. Exports always include all pages.")
+    pages.add_argument("--page", type=positive_int, default=1, metavar="N",
+                       help="Page to print, starting at 1. Use with a numeric --page-size.")
     outputs = parser.add_argument_group("Output files")
     outputs.add_argument("--csv", type=Path, metavar="FILE", help="Save results as a spreadsheet-friendly table.")
     outputs.add_argument("--graph", type=Path, metavar="FILE", help="Draw bar setups, loading guides or cumulative work.")
@@ -782,18 +1019,27 @@ def resolve_target(ticks, groups, fmt, parser):
 def main():
     parser = build_parser()
     args = parser.parse_args()
+    if args.page > 1 and args.page_size is None:
+        parser.error("--page above 1 requires a numeric --page-size.")
+    if args.work is not None and args.page_size is not None:
+        parser.error("Use pagination for weights, purchase goals, warm-up steps or dumbbells.")
     if args.work is not None or args.warmup is not None or args.dumbbell:
         if args.targets or args.max_range or args.all or args.overview:
             parser.error("Positional targets, --max, --all and --overview apply only to load and plan modes.")
     if args.stage is not None and not args.dumbbell:
         parser.error("--stage requires --dumbbell powerblock.")
-    energy_args = (args.travel, args.reps, args.sets, args.compare,
+    energy_args = (args.exercise, args.height_in, args.height_cm, args.equivalents,
+                   args.travel, args.reps, args.sets, args.compare,
                    args.session, args.body_lb, args.body_kg, args.mets)
     if args.work is None and any(v is not None for v in energy_args):
         parser.error("Work and session parameters require --work WEIGHT.")
+    if args.handle is not None and args.dumbbell not in SPINLOCKS:
+        parser.error("--handle requires a spinlock dumbbell model.")
     if args.dumbbell:
-        if args.bar is not None or args.plates is not None:
-            parser.error("Dumbbell presets use their own selectors. Omit --bar and --plates.")
+        if args.bar is not None:
+            parser.error("Omit --bar for dumbbells. Use --handle for a spinlock.")
+        if args.plates is not None and args.dumbbell not in SPINLOCKS:
+            parser.error("Selector models have fixed loads. Omit --plates or choose a spinlock.")
         run_dumbbell(args, parser)
         return
     try:
@@ -816,7 +1062,7 @@ def main():
         if args.json:
             emit_json(args.json, report)
         if args.json != Path("-"):
-            print_work(report, args.unit)
+            print_work(report, args)
         if args.csv:
             write_work_csv(args.csv, report)
         if args.graph:
@@ -839,10 +1085,11 @@ def main():
     if args.warmup is not None:
         report = warmup_report(args.bar, args.plates, groups, targets[0], fmt)
         steps = report["warmup"]
+        shown = text_page(steps, args, parser, "steps")
         if args.json:
             emit_json(args.json, report)
         if args.json != Path("-"):
-            print_warmup(args.plates, steps, fmt)
+            print_warmup(args.plates, shown, fmt)
         if args.csv:
             write_warmup_csv(args.csv, args.plates, steps, fmt)
         if args.graph:
@@ -850,13 +1097,14 @@ def main():
                      for row in steps]
             target_graph(args.graph, args.bar, args.plates, groups, loads, fmt, args.dark)
         return
+    shown = text_page(targets, args, parser)
     if args.json:
         emit_json(args.json, json_report(args.bar, args.plates, fmt, groups=groups))
     if args.json != Path("-"):
         print(f"{len(groups)} weights from {fmt.show(min(groups))} to {fmt.show(max(groups))} {fmt.unit}; "
               f"{sum(map(len, groups.values()))} balanced setups.")
         side = "each side" if fmt.tagged else "each side (lb)"
-        for w in targets:
+        for w in shown:
             choices = groups[w]
             print(f"{fmt.show(w)} {fmt.unit}: {2*sum(choices[0])} plates minimum; "
                   f"{side}: {fmt.describe(args.plates, choices[0])}; {len(choices)} setup(s).")
