@@ -100,4 +100,8 @@ The parity tests run the JavaScript embedded in the app against the Python CLI. 
 node --test test_parity.mjs
 ```
 
-**Missing a dumbbell model?** See [how to request or add a preset](docs/dumbbells.md#component-sources-and-variants). New presets need both implementations and a parity test.
+**Missing a dumbbell model?** See [how to request or add a preset](docs/dumbbells.md#component-sources-and-variants). New presets need both implementations and a parity test. See [CONTRIBUTING.md](CONTRIBUTING.md) for the steps.
+
+## License
+
+Platewise is released under the [MIT License](LICENSE).
