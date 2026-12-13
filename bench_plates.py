@@ -29,8 +29,13 @@ def parse_mass(value, default="lb", quarter=True):
     """Convert a tagged mass to exact ticks without rounding plate sizes."""
     text = value.lower().strip()
     unit = text[-2:] if text.endswith(("lb", "kg")) else default
+    number = text.removesuffix(unit).strip() if text.endswith(("lb", "kg")) else text
     try:
-        amount = Fraction(text.removesuffix(unit).strip())
+        # Plain decimals only, as in the app. Fraction() alone would also take
+        # 1/4, 1e1 and 4_5 (read as 45), which the browser rejects.
+        if not re.fullmatch(r"\d+\.?\d*|\.\d+", number):
+            raise ValueError
+        amount = Fraction(number)
         if amount < 0 or (quarter and (amount * 4).denominator != 1):
             raise ValueError
     except (ValueError, ZeroDivisionError):
