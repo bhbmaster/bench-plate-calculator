@@ -15,7 +15,7 @@ You need Node.js 18+ and Python 3.10+. No npm or pip packages are required.
 node --test test_parity.mjs
 ```
 
-Run the full suite before opening a pull request and mention the result in the description.
+Run the full suite before opening a pull request. GitHub Actions also runs it on every push and pull request (`.github/workflows/parity.yml`).
 
 ## Adding a dumbbell preset
 
@@ -24,7 +24,7 @@ Every new preset goes into **both implementations** and gets a **parity test**. 
 1. **Python.** Add the entry to `DUMBBELLS` (selector models: name, native unit, step) or `SPINLOCKS` (spinlock kits: name, handles supplied, handle with both collars, plates for one dumbbell) in `bench_plates.py`. Add a `--help` example if it shows something new.
 2. **Browser.** Add the matching entry with the same CLI key to `dbModels` or `spinModels` in `index.html`. Fill in the display label, product and source links, any notes, and a photo where the other presets have one. Selector models also need an embedded photo.
 3. **Parity test.** In `test_parity.mjs`, add the preset to the existing spinlock or selector preset test, with the expected per-hand loads in its native unit. The test checks both the lb and kg output against the CLI.
-4. **README.** Add a row to the preset table under [Adjustable dumbbells](README.md#adjustable-dumbbells) and a source under *Component sources and variants*.
+4. **Docs.** Add a row to the preset table in [docs/dumbbells.md](docs/dumbbells.md) and a source under *Component sources and variants*.
 
 Cite the manufacturer's weight chart or parts list for every number. If a value is inferred, such as a handle weight worked out from the kit total, say so in the README.
 
@@ -32,7 +32,7 @@ Cite the manufacturer's weight chart or parts list for every number. If a value 
 
 - Any change to a calculation, JSON field or CSV column must land in both files, with a test that compares them.
 - Browser-only features (training plan, log, nutrition, exports) are tested through the small DOM adapter in `test_parity.mjs`. Add a test there for new behaviour.
-- Keep the README examples accurate. If you change a number the README quotes, update it.
+- Keep the README and `docs/` examples accurate. If you change a number they quote, update it.
 
 ## Requesting a preset
 
