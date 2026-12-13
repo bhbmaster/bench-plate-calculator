@@ -15,7 +15,7 @@ For example, two pairs of 45s make a 225 lb lift with a 45 lb bar, but they leav
 
 ### Range Planner
 
-[Range Planner](app.md#range-planner) and `--range` check just the targets you specify. Suppose you have a 45 lb bar and can buy one pair each of 2.5 lb and 5 lb plates. You want every 5 lb step from 45 through 60.
+[Range Planner](app.md#range-planner) and `--range` build a new rack from the [plate catalog](app.md#plate-catalog). You can buy repeated pairs of each size. Suppose you want every 5 lb step from 45 through 60 with a 45 lb bar.
 
 | Target | Plates on each side |
 |---|---|
@@ -26,10 +26,13 @@ For example, two pairs of 45s make a 225 lb lift with a 45 lb bar, but they leav
 
 One pair can make only two totals, the bare bar and the bar with that pair. Both pairs together cover all four targets, so four plates are the minimum. If you ask for just 45 and 55 in a single 10 lb step, the pair of 5s is enough.
 
-1. List the requested totals, including both endpoints. Look up all balanced setups for each total. If even the full rack cannot make one, report the first gap.
-2. Treat each balanced setup as a possible shopping list. Skip lists that cannot reach the heaviest target, lack a required pair or have too few possible setups. For example, a single pair cannot cover four targets.
-3. For each remaining list, check whether **every target** has at least one setup that fits the list. Test targets with fewer options first so a failed list can be discarded quickly. Reuse the plates between lifts.
-4. Pick the fewest physical plates, then the lightest purchase. Show one winning list and a verified setup for each target. Counts on the list include both sides, so multiply each per-side count by two when checking it against the purchase.
+The planner repeats that reasoning for larger ranges.
+
+1. **Make a checklist.** Subtract the bar from each target. In the example the plates must add 0, 5, 10 and 15 lb. When the minimum exceeds the bar, check only the requested targets.
+2. **Search by number of pairs.** Try smaller purchases first. Choose sizes in a fixed order so buying a pair of 5s followed by a pair of 2.5s counts as the same purchase as buying them in reverse.
+3. **Update the reachable totals.** Start with 0. For each new pair, keep every old sum and also add the pair's weight to each old sum. A pair of 2.5s gives `{0, 5}`. A pair of 5s then gives `{0, 5, 10, 15}`. This is bounded subset sum. Each checked sum can be stored as a single bit.
+4. **Skip impossible purchases.** If you still need a 5 lb addition and every remaining pair weighs at least 10 lb, larger pairs cannot fill that gap. Also skip branches where even the heaviest remaining pairs could not reach the maximum.
+5. **Rank and verify.** The first pair count that covers every target is the minimum. Among purchases of that size, choose the lowest total mass. Further ties prefer more of the heaviest size, then the next heaviest. For the winning rack, a second pass records the fewest pairs needed to load each target. Each physical pair is available at most once per lift and reusable for the next lift.
 
 ## How the loading calculation works
 

@@ -17,9 +17,11 @@ With that rack, **All Combos** finds eight totals. A few examples, rounded here 
 
 **Display and inputs.** Calculator, All Combos, Range Planner, Warm-up, Energy and Dumbbells share the display unit. Training plan and Workout log use the bar's unit. Check your start, goal and jumps after changing the bar unit. Your body weight unit is independent.
 
-**Planning a purchase.** For **Minimum set**, the required step is 5 lb when displaying lb and 2.5 kg when displaying kg. In [Range Planner](app.md#range-planner), enter both endpoints and your own increment in the displayed unit. A converted minimum can use the displayed four-decimal value if it identifies a single load. The planner adds each increment to the exact mass. For example, a 20 kg bar displays as 44.0925 lb. Adding one pair of 2.5 lb plates gives 49.0925 lb.
+**Planning a purchase.** **All Combos / Minimum set** uses your existing rack and checks 5 lb or 2.5 kg steps from the bare bar. [Range Planner](app.md#range-planner) designs a new rack. The display unit selects the plate catalog for the entire purchase, even if your saved rack mixes units or the bar uses another unit.
 
-In the terminal, `--unit kg` sets the output unit and the unit of bare target numbers. The bar and plate list always default to lb when a suffix is missing. Use `20kg` or `45lb` to make the original markings explicit. Plate sizes use increments of 0.25 in the marked unit.
+For example, a 20 kg bar displays as 44.0925 lb. Enter 44.0925 to 49.0925 by 5 lb. The planner uses the exact mass of the bar and adds one pair of 2.5 lb plates to reach the second target. To buy kg plates, switch **Totals** to **kg**.
+
+In the terminal, `--unit kg` sets the output unit and the unit of bare target numbers. Explicit bar and plate inputs without a suffix default to lb. Omitting `--bar` entirely uses a 20 kg bar for `--range` with `--unit kg`, and a 45 lb bar otherwise. Use `20kg` or `45lb` to make the original markings explicit. Plate sizes use increments of 0.25 in the marked unit.
 
 ```bash
 # Same inventory, totals in lb by default.
@@ -34,7 +36,10 @@ python3 bench_plates.py --warmup 60kg --bar 20kg --plates "45lb:2,20kg:2,2.5:2"
 # Reuse the displayed full-rack total with both lb and kg plates on each side.
 python3 bench_plates.py --warmup 103.0913 --unit kg --bar 20kg --plates "45lb:2,20kg:2,2.5:2"
 
-# Find a set that covers every 2.5 kg step from a 20 kg bar.
+# Buy lb plates for a 20 kg bar using its displayed weight.
+python3 bench_plates.py --bar 20kg --unit lb --range 44.0925 49.0925 --increment 5
+
+# Find a subset of the given rack that covers every 2.5 kg step from a 20 kg bar.
 python3 bench_plates.py --unit kg --bar 20kg --plates "20kg:2,10kg:2,5kg:2,2.5kg:2,1.25kg:2" --plan --max
 ```
 

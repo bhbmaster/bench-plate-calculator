@@ -4,7 +4,7 @@
 
 ## Use the app
 
-Every tab starts with a guide explaining when to use it, what to enter and how to read the result. Each includes an example. For barbells, start with **My rack**. Change the sizes, units and counts or paste `45:6,35:2,25:4,10:4,5:6,2.5:2` and choose **Apply to list**, then **Save rack**. Count both sides. An odd plate stays off the bar until it has a match. Choose the exercise and set the empty bar weight and unit separately. For adjustable dumbbells, go straight to **Dumbbells**.
+Every tab starts with a guide explaining when to use it, what to enter and how to read the result. Each includes an example. To design a new barbell rack, go directly to [Range Planner](#range-planner). To use plates you already own, open **My rack**. Change the sizes, units and counts or paste `45:6,35:2,25:4,10:4,5:6,2.5:2` and choose **Apply to list**, then **Save rack**. Count both sides. An odd plate stays off the bar until it has a match. Choose the exercise and set the empty bar weight and unit separately. For adjustable dumbbells, go straight to **Dumbbells**.
 
 Platewise follows your device's light or dark theme by default. Use the toggle in the header to save a preference on this device. A link with `?theme=dark` opens a dark preview. Older `#range` links still open **All Combos**.
 
@@ -15,7 +15,7 @@ Platewise follows your device's light or dark theme by default. Use the toggle i
 | Calculator / All combinations | Filter by totals such as `225, 300`. Switch between all recipes, tied minimums and diagrams. Change the page size or show **All**. Print the filtered list or export the entire rack as CSV or JSON. |
 | All Combos / All combinations | **Use full range** starts checked. Expand any reachable total or select a chart bar to see every setup. Tap a setup to see it on the barbell. Uncheck the box to set an upper limit. CSV and JSON follow the displayed range. |
 | All Combos / Minimum set | See the fewest plates to own for every 5 lb or 2.5 kg step from the bare bar. Uncheck **Use full range** to compare goals such as `225, 300` in lb. Select any tied set to update its loading guide and CSV. My rack sets purchase limits for this mode. |
-| [Range Planner](#range-planner) | Choose your own first weight, last weight and increment. Find one minimum purchase that covers every target in that range, check each setup and optionally save the plates to My rack. |
+| [Range Planner](#range-planner) | Build a new rack from the plate catalog. Choose your first weight, last weight and increment. Check each setup and optionally save the plates to My rack. |
 | Warm-up | Pick a target you can load. Follow the [plate changes](warmup-and-energy.md#warm-up-loading-guide) on each side from the bare bar to that weight. |
 | Dumbbells | Choose a selector model or [Spinlock](dumbbells.md#spinlock-dumbbells). Select a weight to see its dial, block setting or plates per end. View weights per hand, matched pairs where available and gaps between loads. |
 | Energy | Enter the total load, vertical rise, reps and sets. Compare [work for two loads](warmup-and-energy.md#energy-and-volume) and browse [energy equivalents](warmup-and-energy.md#energy-equivalents) for one rep, one set or the whole exercise. Optionally estimate calories for the whole session. |
@@ -28,20 +28,35 @@ A rack can have gaps. For example, a 45 lb bar with four 45 lb plates reaches 45
 
 ### Range Planner
 
-Use [Range Planner](https://platewise.energetickangaroo16.chatgpt.site/#range-planner) if you know which weights you want to lift. For example, entering 135 to 225 lb in 90 lb steps asks for exactly two totals, 135 and 225. With a 45 lb bar, use one 45 on each side for the first lift and two per side for the second. This plan works even though 140 lb is unreachable.
+[Range Planner](https://platewise.energetickangaroo16.chatgpt.site/#range-planner) answers "Which plates should I buy to cover these weights?" It designs a complete rack from the [plate catalog](#plate-catalog). You can start with no plates or a small rack that cannot reach your goal. Changing **My rack** leaves the recommendation unchanged.
 
-1. Set the empty bar weight. In **My rack**, specify the sizes you can buy and the maximum number of each, counting both sides. The planner starts from scratch and minimizes the number of plates. To find only the additions to an existing rack for a workout schedule, use **Training plan**.
-2. Enter the minimum and maximum totals, including the bar, and a positive increment in the displayed unit. The increment must land exactly on the maximum. For example, 45 to 55 by 5 gives 45, 50 and 55. A maximum of 57 would leave a partial step.
-3. Review the shopping list and check the loading guide. The list counts both sides. The guide shows what goes on **one side** at each weight. Repeat that setup on the other side. If a target is missing, adjust the available plates or the range.
-4. **Save as Rack** replaces the shared barbell inventory with the recommended quantities. This also changes the limits for your next search. **Reset to Default Rack** restores the original example inventory. To keep a custom inventory for later, use **Back up data** before replacing it.
+1. Set the empty bar weight and unit. Choose **lb** or **kg** under **Totals** to select the unit for your targets and new plates.
+2. Enter the lowest and highest totals, including the bar, and the increment. The default increment is 5 lb or 2.5 kg. Both endpoints must be on the same sequence. For example, 45 to 55 by 5 checks 45, 50 and 55. A maximum of 57 would leave a partial step.
+3. Read the shopping list as **both sides combined**. In the loading guide, put the listed plates on **each side** and reuse them between lifts.
+4. Choose **Save as Rack** to replace the shared inventory across the barbell tabs. **Undo rack change** reverses the last change while available. **Reset to Default Rack** restores the original example inventory. Use **Back up data** first if you want to keep a separate copy of a custom rack.
 
-With the default rack and a 45 lb bar, **45 to 225 lb by 5 lb** gives `(225 - 45) / 5 + 1 = 37` targets. The smallest purchase has **12 plates** weighing 185 lb in total.
+**Example in pounds.** With a 45 lb bar, 45 to 225 lb by 5 gives `(225 - 45) / 5 + 1 = 37` targets. The smallest purchase is **12 plates** weighing 185 lb altogether.
 
 | Size in lb | 45 | 25 | 10 | 5 | 2.5 |
 |---|---:|---:|---:|---:|---:|
 | Plates to buy | 2 | 2 | 2 | 4 | 2 |
 
-For 50 lb, use one 2.5 lb plate per side. For 225 lb, use 45 + 25 + 10 + 5 + 5 per side. You can reuse the same plates at different weights. See [how the planner verifies the set](how-it-works.md#range-planner) or [run it in the terminal](cli.md#range-planner).
+For 50 lb, use one 2.5 lb plate per side. For **195 lb**, use 45 + 25 + 5 per side. That gives `45 + 2 * 75 = 195`. For 225 lb, load 45 + 25 + 10 + 5 + 5 per side. Leave the 2.5 lb plates off for this lift.
+
+**Example in kilograms.** With a 20 kg bar, 20 to 27.5 kg by 2.5 gives four targets. Buy two 1.25 kg plates and two 2.5 kg plates. Use the bare bar, then the smaller pair, then the larger pair, then both pairs.
+
+For a minimum above the bar, only the requested totals matter. From 135 to 225 lb by 90 lb, four 45 lb plates cover both targets on a 45 lb bar. If you want to use only the plates you already have, try **All Combos / Minimum set**. To work out which extra plates a workout schedule needs, see **Training plan**.
+
+#### Plate catalog
+
+Each size is the weight of **one plate**. The planner may buy multiple pairs of any listed size. It picks the fewest plates, then the lightest purchase. If those tie, it prefers more of the heaviest size, then the next heaviest. Prices and local stock are outside the calculation.
+
+| Unit | Sizes available for a new rack | Manufacturer references |
+|---|---|---|
+| lb | 100, 55, 45, 35, 25, 15, 10, 5, 2.5, 1.25, 1, 0.75, 0.5, 0.25 | Rogue [Olympic](https://www.roguefitness.com/rogue-olympic-plates), [Echo](https://www.roguefitness.com/rogue-echo-bumper-plates-with-white-text), [competition](https://www.roguefitness.com/rogue-competition-plates) and [fractional plates](https://www.roguefitness.com/rogue-lb-fractional-plates) |
+| kg | 50, 25, 20, 15, 10, 5, 2.5, 2, 1.5, 1.25, 1, 0.5, 0.25 | Rogue [calibrated steel](https://www.roguefitness.com/rogue-calibrated-kg-steel-plates) and [change plates](https://www.roguefitness.com/rogue-kg-change-plates) |
+
+The smallest pair adds 0.5 lb or 0.5 kg. Each target must be the displayed bar weight plus a whole number of these half-unit steps, up to a total of 2,000 in the chosen unit. See [mixed-unit examples](mixed-units.md), [how the search works](how-it-works.md#range-planner) and [terminal commands](cli.md#range-planner).
 
 ### Browsing long lists
 

@@ -28,10 +28,10 @@ python3 bench_plates.py --dumbbell powerblock
 # Find balanced loads and the plates for each end of a Yes4All dumbbell.
 python3 bench_plates.py --dumbbell dwp2
 
-# Find the smallest set to buy for each goal.
+# Compare the smallest subsets of the current rack for two goals.
 python3 bench_plates.py --plan 225 300
 
-# Cover just the requested totals, including both endpoints.
+# Design a new rack from the catalog, including both endpoints.
 python3 bench_plates.py --range 45 225 --increment 5
 
 # See which plates to change on the way to 225 lb.
@@ -41,7 +41,7 @@ python3 bench_plates.py --warmup 225
 python3 bench_plates.py --work 125 --compare 225
 ```
 
-The default bar weighs 45 lb. These counts cover the entire rack.
+The default bar weighs 45 lb. Range Planner uses a 20 kg bar when you choose `--unit kg`. These example counts apply to inventory-based modes. Range Planner uses a separate [plate catalog](app.md#plate-catalog).
 
 | Plate (lb) | 45 | 35 | 25 | 10 | 5 | 2.5 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -110,7 +110,7 @@ A dash after `--json` suppresses normal text for piping. Plate count vectors fol
 |---|---|
 | Loading | `loads[].per_side` contains every per-side count vector for that total. |
 | Purchase | `plans[].kits[].counts` counts the whole set. `through_lb` gives its continuous coverage. |
-| Range Planner | `range.counts` gives the recommended quantities for both sides. `range.plate_count` and `range.plate_weight` give the number and combined weight of the plates in `range.unit`. Each entry in `range.steps` has a `total` and one `per_side` setup. |
+| Range Planner | Only purchased sizes appear. Top-level `counts` and `range.counts` both give the recommended quantities for both sides. `range.plate_count` and `range.plate_weight` give the number and combined weight of the plates in `range.unit`. Each entry in `range.steps` has a `total` and one `per_side` setup. |
 | Warm-up | `target_lb` is the final load. Each `warmup` row includes the nominal `percent`, actual `total_lb` and one `per_side` count vector. `remove_lb` and `add_lb` list individual plate weights in the order to move them on each side. |
 | Barbell modes with kg | Any kg bar, kg plate size or kg output uses `unit` for results and preserves the original markings in `bar` and `sizes` (e.g. `"20kg"`). Numerical fields are `total`, `target`, `goal` and `through` as applicable. Warm-up `remove` and `add` list plate markings. |
 | Selector dumbbells | `model`, `name`, `stage`, `unit` and `native_unit` identify the preset and units. Each `settings` row includes `selector`, `blocks`, `adders`, `per_hand` and `pair`. The `missing` list gives per-hand gaps in the output unit. NUOBELL uses `null` for stage, blocks and adders. |
@@ -168,20 +168,24 @@ This example intentionally exits with status 2 and reports 225 lb as the nearest
 
 ### Range Planner
 
-Use `--range MIN MAX` to find one minimum purchase for a specific sequence of weights. Both totals include the bar. Set `--increment` to a positive step that lands exactly on the maximum. The default is 5 lb or 2.5 kg with `--unit kg`. Enter all three numbers in the output unit, with up to four decimal places. The minimum can be above the empty bar.
+Use `--range MIN MAX` to design a new rack from the [plate catalog](app.md#plate-catalog). Choose the catalog with `--unit lb` or `--unit kg`. The default bar and increment are 45 lb and 5 lb for pounds, or 20 kg and 2.5 kg for kilograms. Override them with `--bar` and `--increment`. Include the bar unit explicitly for custom bars, for example `--bar 15kg`.
+
+Both totals include the bar and can be as high as 2,000 in the chosen unit. The minimum can be above the bar. Enter the endpoints and increment in the selected unit with up to four decimal places. Each target must be a multiple of 0.5 above the displayed bar weight, and the positive increment must land exactly on the maximum.
 
 ```bash
-# All 37 totals from 45 through 225 lb. Save a loading guide.
+# Save a loading guide for all 37 targets.
 python3 bench_plates.py --range 45 225 --increment 5 --csv range.csv
 
 # Only 135 and 225 lb. Four 45 lb plates cover both.
-python3 bench_plates.py --range 135 225 --increment 90 --plates "45:4"
+python3 bench_plates.py --range 135 225 --increment 90
 
 # One pair each of 1.25 kg and 2.5 kg plates covers four targets.
-python3 bench_plates.py --unit kg --bar 20kg --plates "2.5kg:2,1.25kg:2" --range 20 27.5
+python3 bench_plates.py --unit kg --range 20 27.5
 ```
 
-`--plates` sets the sizes and maximum counts available to buy. The result counts both sides, then gives one setup **per side** for every target. The first example needs 12 plates with a combined weight of 185 lb. When two sets have the same number of plates, the lighter purchase wins. If the full rack cannot cover the range, the calculator reports the first missing weight. See [how the search works](how-it-works.md#range-planner).
+The first example recommends **12 plates** weighing 185 lb. The shopping list counts both sides. The guide gives one setup **per side** for every target. The CSV includes one row per target and a column for each purchased size.
+
+`--range` ignores `--plates`, so an old inventory argument cannot limit a new shopping list. Use `--plan` to compare goals within a specific inventory. See [how the planner ranks purchases](how-it-works.md#range-planner).
 
 ### Compare goals and alternative purchases
 
@@ -200,7 +204,7 @@ Each goal must be a whole number of steps above the bar, with steps of 5 lb by d
 
 ### Smallest sets for a 45 lb bar
 
-These are whole-rack counts. Among sets with the fewest plates, the first choice has the lowest total plate weight.
+These `--plan` examples use the default rack and count both sides. Among sets with the fewest plates, the first choice has the lowest total plate weight.
 
 | Goal | 45 lb | 35 lb | 25 lb | 10 lb | 5 lb | 2.5 lb | Plates to buy | Plate weight | Every 5 lb through |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|

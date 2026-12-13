@@ -1145,51 +1145,104 @@ test('every tab and equipment mode explains the inputs, output and a worked exam
   assert.match(guide(),/both ends/);
 });
 
-test('Range Planner agrees with exhaustive small-rack search, including odd counts and ties',()=>{
-  // Independently reload each possible purchase, then compare every range
-  // with the lightest of the smallest purchases covering all its targets.
-  const small=inventory('10:3,7.5:2,5:4,2.5:2');
-  const options=report(45,small).loads.flatMap(g=>g.per_side.map(v=>{
-    const counts=v.map(x=>2*x);
-    const totals=new Set(report(45,{sizes:small.sizes,counts}).loads.map(t=>t.total_lb));
-    return {counts,totals};
-  })).sort((a,b)=>sum(a.counts)-sum(b.counts)||dot(small.sizes,a.counts)-dot(small.sizes,b.counts));
-  for(const step of [5,10,15]) for(let low=45;low<=105;low+=5) for(let high=low;high<=105;high+=step){
-    const targets=Array.from({length:(high-low)/step+1},(_,i)=>low+i*step);
-    const winner=options.find(o=>targets.every(w=>o.totals.has(w)));
-    const plan=solveRange(45,small,low,high,step);
-    assert.deepEqual(plan.counts,winner.counts);
-    assert.deepEqual(plan.steps.map(([w])=>w),targets);
-    for(const [w,v] of plan.steps){
-      assert.ok(v.every((n,i)=>2*n<=plan.counts[i]));
-      assert.equal(45+2*dot(small.sizes,v),w);
+// These are the supported plate markings, not availability in any user's rack.
+const catalogSizes={
+  lb:[100,55,45,35,25,15,10,5,2.5,1.25,1,.75,.5,.25],
+  kg:[50,25,20,15,10,5,2.5,2,1.5,1.25,1,.5,.25]
+};
+
+test('Range Planner finds the minimum kit against exhaustive subset checks in lb and kg',()=>{
+  for(const [unit,catalog] of Object.entries(catalogSizes)){
+    // Each listed size should be a one-pair purchase for its own load.
+    for(const size of catalog){
+      const plan=solveRange(0,2*size,2*size,1,unit);
+      assert.deepEqual(plan.sizes,[size]);
+      assert.deepEqual(plan.counts,[2]);
+    }
+
+    // One pair each of 0.25, 0.5, 1 and 1.25 covers every half step to 6.
+    // No smaller kit can need a plate above 3. Enumerate every multiset of
+    // up to four pairs and try every subset, independently of the solver.
+    const sizes=catalog.filter(size=>size<=3),options=[];
+    function collect(pairs,first){
+      const totals=new Set();
+      for(let mask=0;mask<2**pairs.length;mask++){
+        let weight=0;
+        for(let i=0;i<pairs.length;i++) if(mask & (1<<i)) weight+=2*pairs[i];
+        totals.add(weight);
+      }
+      options.push({pairs,totals});
+      if(pairs.length<4) for(let i=first;i<sizes.length;i++) collect([...pairs,sizes[i]],i);
+    }
+    collect([],0);
+    // Stable sort preserves the generation order (heaviest plates first) on ties.
+    options.sort((a,b)=>a.pairs.length-b.pairs.length||sum(a.pairs)-sum(b.pairs));
+    for(const step of [.5,1,1.5,2.5]) for(let low=0;low<=6;low+=.5) for(let high=low;high<=6;high+=step){
+      const targets=Array.from({length:(high-low)/step+1},(_,i)=>low+i*step);
+      const winner=options.find(o=>targets.every(w=>o.totals.has(w)));
+      const {sizes,counts,steps}=solveRange(0,low,high,step,unit);
+      assert.deepEqual(sizes.flatMap((s,i)=>Array(counts[i]/2).fill(s)),winner.pairs);
+      assert.equal(steps.length,targets.length);
+      steps.forEach(([lb,v],i)=>{
+        assert.ok(v.every((n,j)=>Number.isInteger(n)&&n>=0&&2*n<=counts[j]));
+        assert.equal(2*dot(sizes,v),targets[i]);
+        assert.equal(precise(unit==='lb'?lb:lb*.45359237),targets[i]);
+      });
     }
   }
 });
 
-test('Range Planner exports match CLI including custom starts, single totals and converted bars',()=>{
-  const app=ui('#range-planner');
-  const plan=compareExports(app,['--range','45','225']).range;
-  assert.deepEqual(plan.counts,[2,0,2,2,4,2]);
-  assert.equal(plan.plate_count,12);
-  assert.equal(plan.plate_weight,185);
-  assert.equal(plan.steps.length,37);
-  for(const [spec,bar,barUnit,unit,min,max,step] of [
-    ['45:4',45,'lb','lb',135,225,90],
-    ['10:2,5:4',45,'lb','lb',65,85,10],
-    ['45:2',45,'lb','lb',45,45,5],
-    ['10kg:2,1.25kg:4,45lb:2',20,'kg','kg',20,25,2.5],
-    ['20kg:2,2.5lb:2',20,'kg','lb',44.0925,49.0925,5],
-    ['20kg:2,2.5lb:2',20,'kg','lb',132.2774,137.2774,5]
+test('Range Planner exports and all 37 loads are independent of an empty, small or mixed rack',()=>{
+  const reference=compareExports(ui('#range-planner'),['--range','45','225']);
+  const {sizes_lb,counts,range}=reference;
+  assert.deepEqual(sizes_lb,[45,25,10,5,2.5]);
+  assert.deepEqual(counts,[2,2,2,4,2]);
+  assert.deepEqual(range.counts,counts);
+  assert.equal(range.plate_count,12);
+  assert.equal(range.plate_weight,185);
+  assert.equal(range.steps.length,37);
+  range.steps.forEach(({total,per_side},i)=>{
+    assert.equal(total,45+i*5);
+    assert.equal(45+2*dot(sizes_lb,per_side),total);
+    assert.ok(per_side.every((n,j)=>2*n<=counts[j]));
+  });
+  assert.deepEqual(range.steps.find(x=>x.total===195).per_side,[1,1,0,1,0]);
+  for(const spec of ['45:0','25:4,10:2,5:4,2.5:2','3:2,20kg:2']){
+    const page=rackPage(spec);
+    page.click('tab:planner');
+    assert.equal(page.run('data.spec'),spec);
+    assert.match(page.get('content').innerHTML,/37 of 37 verified/);
+    assert.doesNotMatch(page.get('content').innerHTML,/Purchase limits|195 lb is unavailable/);
+    assert.deepEqual(compareExports(page,['--plates',spec,'--range','45','225']),reference);
+  }
+});
+
+test('Range Planner matches CLI for fractional steps, custom starts, large totals and converted bars',()=>{
+  for(const [bar,barUnit,unit,min,max,step] of [
+    [45,'lb','lb',135,225,90],
+    [45,'lb','lb',45,45,5],
+    [45,'lb','lb',45,50,.5],
+    [45,'lb','lb',45,645,200],
+    [20,'kg','kg',20,110,2.5],
+    [20,'kg','kg',20.5,25,.5],
+    [20,'kg','lb',44.0925,49.0925,5],
+    [45,'lb','kg',20.4117,25.4117,2.5]
   ]){
-    const page=rackPage(spec,bar,barUnit);
+    const page=rackPage('10:0',bar,barUnit);
     page.click('tab:planner');
     if(unit==='kg') page.click('display:kg');
     for(const [id,v] of Object.entries({rangeMin:min,rangeMax:max,rangeStep:step})) page.get(id).value=String(v);
     page.run('readPlanner(false)');
-    const args=['--bar',bar+barUnit,'--unit',unit,'--plates',spec,'--range',String(min),String(max)];
-    if(step!==2.5) args.push('--increment',String(step));
-    compareExports(page,args);
+    const args=['--unit',unit,'--range',String(min),String(max)];
+    if(barUnit!==unit) args.push('--bar',bar+barUnit);
+    if(step!==(unit==='kg'?2.5:5)) args.push('--increment',String(step));
+    const result=compareExports(page,args);
+    assert.equal(result.range.steps.length,(max-min)/step+1);
+    if(max===45) assert.deepEqual(result.counts,[]);
+    if(max===645){
+      assert.deepEqual(result.sizes_lb,[100]);
+      assert.deepEqual(result.counts,[6]);
+    }
   }
   const paged=cli(['--range','45','225','--page-size','5','--page','8']);
   assert.match(paged,/Verified all 37 targets/);
@@ -1197,41 +1250,61 @@ test('Range Planner exports match CLI including custom starts, single totals and
   assert.doesNotMatch(paged,/215 lb/);
 });
 
-test('Range Planner rejects gaps even when both endpoints are reachable, and rejects uneven ranges',()=>{
-  assert.throws(()=>solveRange(45,inventory('45:4'),45,225,5),/50 lb is unavailable/);
-  rejectCli('--plates','45:4','--range','45','225');
-  for(const [low,high,step] of [[40,45,5],[55,45,5],[45,226,5],[45,225,0],[45,225,-5],[45,45,0.00001]]){
-    assert.throws(()=>solveRange(45,rack,low,high,step));
+test('Range Planner rejects impossible half steps, invalid boundaries and uneven ranges',()=>{
+  for(const [low,high,step] of [[40,45,5],[55,45,5],[45,226,5],[45,225,0],[45,225,-5],
+    [45,45,.00001],[45.25,50.25,5],[45,46,.25],[45,2005,5]]){
+    assert.throws(()=>solveRange(45,low,high,step));
     rejectCli('--range',String(low),String(high),'--increment',String(step));
   }
   rejectCli('--increment','5');
   rejectCli('--range','45','225','--plan');
 });
 
-test('Range Planner saves one rack across tabs, persists it, and can undo or reset it',()=>{
-  const {run,get,click}=ui('#range-planner');
-  assert.equal(run('tab'),'planner');
+test('Range Planner saves a new rack across tabs and can undo or reset it without changing the answer',()=>{
+  const original='25:4,10:2,5:4,2.5:2';
+  const {run,click}=rackPage(original);
+  click('tab:planner');
   assert.equal(ui('#range').run('tab'),'buy');
-  assert.match(get('content').innerHTML,/37 of 37 verified/);
-  const original=run('data.spec');
+  const answer=run('JSON.stringify(plannerJSON())');
   click('savePlannerRack');
   const saved=JSON.parse(run('localStorage.getItem(storageKey)'));
-  assert.deepEqual(inventory(saved.spec).counts,[2,0,2,2,4,2]);
+  assert.deepEqual(inventory(saved.spec).sizes,[45,25,10,5,2.5]);
+  assert.deepEqual(inventory(saved.spec).counts,[2,2,2,4,2]);
   assert.equal(ui('#calculator','',saved).run('groups.at(-1).total_lb'),230);
   for(const tab of ['calc','buy','warmup','energy','plan','log','db','planner']){
     click('tab:'+tab);
     assert.equal(run('data.spec'),saved.spec);
     assert.equal(run('groups.length'),38);
   }
+  assert.equal(run('JSON.stringify(plannerJSON())'),answer);
   click('undoPlannerRack');
   assert.equal(run('data.spec'),original);
   click('savePlannerRack');
   click('resetPlannerRack');
-  assert.equal(JSON.parse(run('localStorage.getItem(storageKey)')).spec,original);
+  assert.equal(JSON.parse(run('localStorage.getItem(storageKey)')).spec,spec);
   assert.equal(run('groups.length'),104);
   assert.equal(run('groups.at(-1).total_lb'),560);
+  assert.equal(run('JSON.stringify(plannerJSON())'),answer);
 });
-test('Range edits invalidate a previous purchase and a missing target cannot overwrite the rack',()=>{
+
+test('Saving a metric purchase replaces unrelated lb plates and preserves the printed kg sizes',()=>{
+  const {run,click}=rackPage('3:2,35:4',20,'kg');
+  click('display:kg');
+  click('tab:planner');
+  const answer=JSON.parse(run('JSON.stringify(plannerJSON())'));
+  assert.equal(answer.range.unit,'kg');
+  assert.ok(answer.sizes.length>0);
+  click('savePlannerRack');
+  const saved=inventory(run('data.spec'));
+  assert.deepEqual(saved.plates.map(p=>p.size+p.unit),answer.sizes);
+  assert.ok(saved.plates.every(p=>p.unit==='kg'&&catalogSizes.kg.includes(p.size)));
+  assert.deepEqual(saved.counts,answer.range.counts);
+  assert.deepEqual(JSON.parse(run('JSON.stringify(plannerJSON())')),answer);
+  click('undoPlannerRack');
+  assert.equal(run('data.spec'),'3:2,35:4');
+});
+
+test('A saved purchase never limits the next range and invalid edits cannot overwrite the rack',()=>{
   const {run,get,click,listeners}=ui('#range-planner');
   const input=(min,max,step)=>{
     for(const [id,v] of Object.entries({rangeMin:min,rangeMax:max,rangeStep:step})) get(id).value=String(v);
@@ -1243,15 +1316,18 @@ test('Range edits invalidate a previous purchase and a missing target cannot ove
   input(135,225,90);
   assert.equal(run('rangeResult.plateCount'),4);
   click('savePlannerRack');
-  const spec=run('data.spec');
+  const saved=run('data.spec');
   input(45,225,5);
-  assert.match(get('content').innerHTML,/50 lb is unavailable/);
-  assert.doesNotMatch(get('content').innerHTML,/Save as Rack/);
-  assert.equal(run('data.spec'),spec);
-  click('resetPlannerRack');
   assert.equal(run('rangeResult.steps.length'),37);
+  assert.equal(run('data.spec'),saved);
+  input(45,226,5);
+  assert.doesNotMatch(get('content').innerHTML,/Save as Rack/);
+  assert.equal(run('data.spec'),saved);
   input(45,45,5);
   click('savePlannerRack');
   assert.equal(run('groups.length'),1);
   assert.equal(run('sum(rack.counts)'),0);
+  input(45,315,5);
+  assert.equal(run('rangeResult.steps.length'),55);
+  assert.equal(run('rangeResult.plateCount'),14);
 });

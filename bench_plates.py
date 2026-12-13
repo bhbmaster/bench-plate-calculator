@@ -159,37 +159,91 @@ def minimum_racks(bar, plates, goals, step=STEP):
     return best
 
 
-def solve_range(groups, weights):
-    """Find one smallest kit that can be reused for every requested total."""
-    targets = sorted((groups[w] for w in weights), key=len)
-    # Any pair count required by every recipe for one target is mandatory.
-    required = [0] * len(targets[0][0])
-    for recipes in targets:
-        for i, counts in enumerate(zip(*recipes)):
-            required[i] = max(required[i], min(counts))
+# The Range Planner buys complete pairs from the selected catalog. The
+# source links for these Olympic, change and fractional sizes are in docs.
+RANGE_PLATES = {
+    "lb": (100, 55, 45, 35, 25, 15, 10, 5, 2.5, 1.25, 1, .75, .5, .25),
+    "kg": (50, 25, 20, 15, 10, 5, 2.5, 2, 1.5, 1.25, 1, .5, .25),
+}
 
-    def fits(vector, kit):
-        return all(n <= limit for n, limit in zip(vector, kit))
 
-    def recipe(choices, kit):
-        return next((v for v in choices if fits(v, kit)), None)
+def solve_range(unit, offsets):
+    """Choose pairs by count, then mass, then preference for heavier sizes."""
+    # One bit per half-unit of load. A pair of 2.5s adds 5, shifting by 10.
+    high = offsets[-1]
+    if not high:
+        return {}
+    sizes = [int(s * 4) for s in reversed(RANGE_PLATES[unit]) if 4*s <= high]
+    required = sum(1 << n for n in offsets)
 
-    # Every candidate kit is also a way to load the original rack. The
-    # groups are in increasing mass order, so keep the first kit on a tie.
-    best, pairs = None, math.inf
-    for total, kits in groups.items():
-        if total < weights[-1]:
-            continue
-        for kit in kits:
-            n = sum(kit)
-            if n >= pairs:
+    def residues(bits, modulus):
+        """Fold the set of sums into a bit for each remainder."""
+        shift = modulus
+        while shift < bits.bit_length():
+            bits |= bits >> shift
+            shift *= 2
+        return bits & ((1 << modulus) - 1)
+
+    divisors = [math.gcd(*sizes[i:]) for i in range(len(sizes))]
+    needed = {g: residues(required, g) for g in set(divisors)}
+    counts = [0] * len(sizes)
+    winner = None
+    lightest = math.inf
+
+    def search(start, left, total, reachable):
+        nonlocal winner, lightest
+        missing = required & ~reachable
+        if not missing:
+            # Counts start with the smallest size. Compare from the largest.
+            candidate = tuple(reversed(counts))
+            if total < lightest or (total == lightest and candidate > winner):
+                winner, lightest = candidate, total
+            return
+        if not left or total + left * sizes[start] > lightest:
+            return
+        # Each new pair at most doubles the number of distinct totals.
+        if reachable.bit_count() << left < len(offsets):
+            return
+        gap = (missing & -missing).bit_length() - 1
+        for i in range(start, len(sizes)):
+            size = sizes[i]
+            # Pick nondecreasing sizes. Nothing later could fill this gap.
+            if size > gap or total + left * size > lightest:
                 break
-            if not fits(required, kit) or math.prod(x + 1 for x in kit) < len(weights):
+            if total + size + (left - 1) * sizes[-1] < high:
                 continue
-            if all(recipe(choices, kit) is not None for choices in targets):
-                best, pairs = kit, n
+            # If all further pairs are multiples of g, this purchase must
+            # already cover every requested remainder modulo g.
+            g = divisors[i]
+            if g > divisors[start] and needed[g] & ~residues(reachable, g):
                 break
-    return [2 * n for n in best], {w: recipe(groups[w], best) for w in weights}
+            counts[i] += 1
+            search(i, left - 1, total + size, reachable | (reachable << size))
+            counts[i] -= 1
+
+    # Trying each pair budget in turn proves the first winning count minimal.
+    budget = max(math.ceil(high / sizes[-1]), (len(offsets) - 1).bit_length())
+    while winner is None:
+        search(0, budget, 0, 1)
+        budget += 1
+    return {size * SCALES[unit] // 4: 2 * n
+            for size, n in zip(reversed(sizes), winner) if n}
+
+
+def range_recipes(plates, bar, high):
+    """Keep the best recipe per total while adding each purchased pair once."""
+    best = {bar: (0,) * len(plates)}
+    for i, (size, count) in enumerate(plates.items()):
+        for _ in range(count // 2):
+            for w, recipe in list(best.items()):
+                total = w + 2 * size
+                if total > high:
+                    continue
+                new = recipe[:i] + (recipe[i] + 1,) + recipe[i+1:]
+                old = best.get(total)
+                if old is None or sum(new) < sum(old) or (sum(new) == sum(old) and new > old):
+                    best[total] = new
+    return best
 
 
 def numeric(value):
@@ -730,22 +784,27 @@ def plan_range(args, parser, fmt):
         parser.error("The maximum must be at least the minimum and the increment must be positive.")
     if (high - low) % step:
         parser.error("Choose an increment that lands exactly on the maximum.")
-    groups = enumerate_loads(args.bar, args.plates)
-    # A displayed mixed-unit minimum may be rounded. Resolve it once, then
-    # apply the exact step so a near miss never counts as a reachable total.
-    start = resolve_target(low, groups, fmt, parser)
-    weights = []
-    for i in range(int((high - low) // step) + 1):
-        weight = start + i * step
-        if weight not in groups:
-            parser.error(f"{fmt.show(low + i * step)} {fmt.unit} is unavailable. "
-                         "Change the range or edit --plates.")
-        weights.append(weight)
-    counts, steps = solve_range(groups, weights)
-    mass = sum(size * n for size, n in zip(args.plates, counts))
+    if high > 2000 * fmt.scale:
+        parser.error(f"Use a maximum of 2000 {fmt.unit}.")
+    # The bar may be displayed with four decimal places after conversion.
+    # Align inputs to that displayed origin, then use its exact mass for loads.
+    origin = parse_mass(fmt.show(args.bar), fmt.unit, quarter=False)[0]
+    half = fmt.scale // 2
+    if low < origin:
+        parser.error(f"Start at or above the empty bar ({fmt.show(args.bar)} {fmt.unit}).")
+    if (low - origin) % half or (high > low and step % half):
+        parser.error(f"Use offsets from the bar and increments in multiples of 0.5 {fmt.unit}.")
+    offsets = range((low - origin) // half, (high - origin) // half + 1, max(1, step // half))
+    plates = solve_range(fmt.unit, offsets)
+    fmt.labels = {size: native_label(size, fmt.unit) for size in plates}
+    weights = [args.bar + n * half for n in offsets]
+    best = range_recipes(plates, args.bar, weights[-1])
+    steps = {w: best[w] for w in weights}
+    counts = list(plates.values())
+    mass = sum(size * count for size, count in plates.items())
     shown = text_page(weights, args, parser)
     if args.json:
-        report = json_report(args.bar, args.plates, fmt)
+        report = json_report(args.bar, plates, fmt)
         report["range"] = {
             "min": float(low / fmt.scale), "max": float(high / fmt.scale),
             "increment": float(step / fmt.scale), "unit": fmt.unit, "counts": counts,
@@ -755,24 +814,24 @@ def plan_range(args, parser, fmt):
     if args.json != Path("-"):
         print(f"{sum(counts)} plates minimum ({fmt.show(mass)} {fmt.unit} of plates). "
               f"Verified all {len(weights)} targets.")
-        print("Both sides combined: " + (fmt.describe(args.plates, counts) if any(counts) else "No plates"))
+        print("Both sides combined: " + (fmt.describe(plates, counts) if any(counts) else "No plates"))
         for w in shown:
-            print(f"{fmt.show(w)} {fmt.unit} | each side: {fmt.describe(args.plates, steps[w])}")
+            print(f"{fmt.show(w)} {fmt.unit} | each side: {fmt.describe(plates, steps[w])}")
     if args.csv:
         with args.csv.open("w", newline="", encoding="utf-8") as output:
             writer = csv.writer(output)
-            writer.writerow([f"total_{fmt.unit}", "plates_loaded", fmt.key("per_side"), *fmt.columns(args.plates)])
+            writer.writerow([f"total_{fmt.unit}", "plates_loaded", fmt.key("per_side"), *fmt.columns(plates)])
             for w, v in steps.items():
-                writer.writerow([numeric(w / fmt.scale), 2 * sum(v), fmt.describe(args.plates, v), *v])
+                writer.writerow([numeric(w / fmt.scale), 2 * sum(v), fmt.describe(plates, v), *v])
     if args.graph or args.report:
         recipes = {w: [v] for w, v in steps.items()}
         title = "Range Planner - loads with the recommended set"
         if args.graph:
-            target_graph(args.graph, args.bar, args.plates, recipes, weights, fmt, args.dark, title)
+            target_graph(args.graph, args.bar, plates, recipes, weights, fmt, args.dark, title)
         else:
             for i in range(0, len(weights), 12):
                 path = args.report / f"range-{1 + i // 12:03}.png"
-                target_graph(path, args.bar, args.plates, recipes, weights[i:i+12], fmt, args.dark, title)
+                target_graph(path, args.bar, plates, recipes, weights[i:i+12], fmt, args.dark, title)
 
 
 def set_report_paths(args, parser):
@@ -1043,6 +1102,7 @@ def build_parser():
   python3 bench_plates.py --max --all --plates "45:6,35:2,25:4,10:4,5:6,2.5:2"
   python3 bench_plates.py --plan --max --report full-range
   python3 bench_plates.py --range 45 225
+  python3 bench_plates.py --unit kg --range 20 100
   python3 bench_plates.py --range 125 225 --increment 10 --json -
   python3 bench_plates.py --warmup 225 --json -
   python3 bench_plates.py --work 103.0913kg --compare 225lb --unit kg
@@ -1065,7 +1125,7 @@ https://github.com/bhbmaster/bench-plate-calculator
     modes.add_argument("--plan", action="store_true",
                        help="Find the smallest set covering every 5 lb step (2.5 kg with --unit kg) from the bar to each goal.")
     modes.add_argument("--range", nargs=2, metavar=("MIN", "MAX"),
-                       help="Find one minimum set covering every requested total from MIN to MAX in --unit, inclusive.")
+                       help="Buy a minimum set from the chosen unit catalog for MIN through MAX (up to 2000). Ignores --plates.")
     modes.add_argument("--warmup", metavar="WEIGHT",
                        help="Show reachable loads and plate changes at 40, 60, 80 and 90 percent, then the target.")
     modes.add_argument("--work", metavar="WEIGHT",
@@ -1079,11 +1139,11 @@ https://github.com/bhbmaster/bench-plate-calculator
     parser.add_argument("--unit", choices=("lb", "kg"), default="lb",
                         help="Unit for total weights and untagged targets (default lb).")
     rack = parser.add_argument_group("Bar and rack")
-    rack.add_argument("--bar", metavar="WEIGHT", help="Empty bar (default 45 lb). Use 20kg for a metric bar.")
+    rack.add_argument("--bar", metavar="WEIGHT", help="Empty bar (default 45 lb, or 20 kg for --range with --unit kg). Tag metric bars, e.g. 20kg.")
     rack.add_argument("--plates", metavar="WEIGHT:COUNT,...",
                       help=f"Plate counts, e.g. 45lb:4,20kg:2 (default {DEFAULT_PLATES}). "
                            "On spinlocks, replace the plate counts for ONE handle, both ends combined. "
-                           "Untagged equipment weights are lb. Plate sizes use quarter-unit steps.")
+                           "Untagged equipment weights are lb. Plate sizes use quarter-unit steps. Ignored for --range.")
     combos = parser.add_argument_group("All Combos and minimum sets")
     combos.add_argument("--max", dest="max_range", action="store_true",
                         help="Select every reachable total, or the last continuous step with --plan.")
@@ -1175,8 +1235,10 @@ def main():
         return
     try:
         labels = {}
-        args.plates = inventory(DEFAULT_PLATES if args.plates is None else args.plates, labels)
-        args.bar, bar_unit = parse_mass("45" if args.bar is None else args.bar)
+        if not args.range:
+            args.plates = inventory(DEFAULT_PLATES if args.plates is None else args.plates, labels)
+        default_bar = "20kg" if args.range and args.unit == "kg" else "45lb"
+        args.bar, bar_unit = parse_mass(default_bar if args.bar is None else args.bar)
         fmt = LoadFormat(args.unit, native_label(args.bar, bar_unit), labels)
         args.targets = [parse_mass(v, args.unit, quarter=not fmt.tagged)[0] for v in args.targets]
         if args.warmup is not None:
