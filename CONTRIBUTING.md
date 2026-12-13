@@ -9,13 +9,22 @@ Thanks for helping. Platewise has two implementations that must always agree:
 
 ## Run the tests
 
-You need Node.js 18+ and Python 3.10+. No npm or pip packages are required.
+The parity suite needs Node.js 18+ and Python 3.10+. It requires no npm or pip packages.
 
 ```bash
 node --test test_parity.mjs
 ```
 
-Run the full suite before opening a pull request. GitHub Actions also runs it on every push and pull request (`.github/workflows/parity.yml`).
+The browser suite uses Playwright to check text and icon bounds, navigation overlap and unwanted page scrolling in Chromium and WebKit. It exercises all eight tabs at phone, tablet and desktop sizes. It also tests wider labels near the header breakpoints. Tables can still scroll inside their own containers.
+
+```bash
+python3 -m pip install playwright==1.62.0
+python3 -m playwright install chromium webkit
+python3 test_layout.py --browser chromium
+python3 test_layout.py --browser webkit
+```
+
+Run the suites before opening a pull request. GitHub Actions runs both on every push and pull request (`.github/workflows/parity.yml`).
 
 ## Adding a dumbbell preset
 

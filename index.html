@@ -39,15 +39,19 @@ nav,.row,.end,.split,.brand,.tabs,.actions,.seg,.chips,.center{display:flex;alig
 main,nav{max-width:1216px;margin:auto;padding:0 32px}
 main{padding-bottom:36px}
 header{background:#10262b;color:white}
-nav{height:74px;gap:36px}
+/* Keep the header aligned with main, but let wider fonts use free space.
+   Reserve both controls at their natural width. Only tab labels can wrap. */
+nav{width:max-content;min-width:min(100%,1216px);max-width:100%;min-height:74px;gap:14px}
+.brand,.rackbtn{flex:none}
 .brand{font-size:23px;font-weight:755;letter-spacing:-.05em;gap:9px}
 .brand svg{color:var(--mint);width:37px;height:37px}
-.tabs{align-self:stretch;gap:14px}
-.tabs button{height:100%;color:#c0d2d4;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;font-weight:530;padding:4px 10px 1px}
+.tabs{align-self:stretch;min-width:0;gap:2px}
+.tabs button{align-self:stretch;min-width:min-content;gap:5px;color:#c0d2d4;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;font-weight:530;padding:4px 5px 1px}
 .tabs button[aria-current=page]{color:var(--mint);border-color:var(--mint)}
 .tabs button:hover:not(:disabled),.rackbtn:hover:not(:disabled){background:#ffffff0d;color:white}
 .icon{width:18px;height:18px;flex-shrink:0;vertical-align:middle}
-.rackbtn{margin-left:auto;background:#ffffff09;border-color:#ffffff3a;color:#fff}
+#themeBtn{margin-left:auto}
+.rackbtn{white-space:nowrap;background:#ffffff09;border-color:#ffffff3a;color:#fff}
 .primary{background:var(--green);color:white;border-color:transparent}
 .primary:hover:not(:disabled){background:#005d4a;color:white}
 .ghost{background:transparent;border:0;padding:6px;color:var(--green)}
@@ -95,6 +99,7 @@ nav{height:74px;gap:36px}
 .chart [data-plot]{cursor:crosshair}
 .tip{pointer-events:none;position:absolute;top:0;box-shadow:0 3px 10px #0d293422;color:white;font-weight:600;font-size:12px;background:#153039;border-radius:7px;padding:7px 10px;z-index:1}
 [hidden]{display:none!important}
+#rows{min-width:0}
 .scroller{overflow:auto;max-width:100%}
 table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap;text-align:left}
 td,th{padding:11px 12px;border-bottom:1px solid #e8eeee}
@@ -131,7 +136,7 @@ details[open]>summary{margin-bottom:10px}
 .range-fields label{flex:1 1 175px;font-size:14px}
 .range-fields button{min-height:46px}
 .weight-row{border-top:1px solid var(--line)}
-.weight-row summary{display:grid;grid-template-columns:minmax(58px,1fr) 4fr auto 16px;align-items:center;gap:10px;padding:14px 3px;color:var(--ink);margin:0;font-size:15px}
+.weight-row summary{display:grid;grid-template-columns:minmax(100px,1.1fr) 4fr auto max-content;align-items:center;gap:10px;padding:14px 3px;color:var(--ink);margin:0;font-size:15px}
 .weight-row summary::-webkit-details-marker{display:none}
 .weight-row summary:hover,.weight-row[open] summary{color:var(--green)}
 .weight-row[open] summary .icon{transform:rotate(90deg)}
@@ -140,7 +145,7 @@ details[open]>summary{margin-bottom:10px}
 .weight-row .choice{min-height:45px;font-size:13px}
 .weight-row .choice>span:last-child{white-space:nowrap}
 @media(max-width:530px){
- .weight-row summary{font-size:14px;gap:6px;grid-template-columns:56px minmax(0,1fr) auto 15px}
+ .weight-row summary{gap:6px}
  .weight-row .pill{padding:3px 7px}
  .range-toggle{font-size:15px;gap:10px;padding:12px}
 }
@@ -167,17 +172,12 @@ footer button{font-size:13px}
 .empty{padding:28px 12px;text-align:center}
 .nospace{margin:0}
 @media(max-width:950px){
- nav{gap:15px}.tabs{gap:4px}.tabs button{padding-inline:7px}
  .maincols{grid-template-columns:1.25fr 1fr}
  main,nav{padding-inline:19px}.card{padding:20px}
  .sidecols{grid-template-columns:minmax(275px,1fr) minmax(0,1.5fr)}
  .stats{gap:20px}.stat+.stat{padding-left:20px}
 }
 @media(max-width:780px){
- nav{height:auto;flex-wrap:wrap;gap:6px;padding-top:12px}
- .tabs{order:3;flex-basis:100%;justify-content:space-between}
- .tabs button{height:45px;font-size:14px;padding:0 4px;line-height:1.1;gap:5px}
- .tabs .icon{display:none}
  .maincols,.sidecols{grid-template-columns:1fr}
  .head{padding:21px 0 17px}.hero{min-height:300px}
  .herofoot b{font-size:16px}
@@ -191,7 +191,6 @@ footer button{font-size:13px}
 @media(max-width:530px){
  main,nav{padding-inline:13px}
  .brand{font-size:21px}.brand svg{width:32px;height:32px}
- .tabs button{font-size:13px}
  .card{padding:17px 15px;border-radius:15px}
  .hero{min-height:269px}
  .herofoot{padding-top:11px}.herofoot .small{font-size:12px}
@@ -223,11 +222,6 @@ footer button{font-size:13px}
 }
 
 :root{color-scheme:light}
-nav{gap:18px}
-.tabs{gap:5px}
-.tabs button{padding-inline:8px;white-space:nowrap}
-#themeBtn{margin-left:auto;flex-shrink:0}
-#rackBtn{margin-left:0;white-space:nowrap}
 .head{padding-bottom:11px}
 #guideText{margin:0 0 21px;color:var(--sub);max-width:92ch}
 .quick-tools{border-top:1px solid var(--line);padding:10px 0 0;margin-top:11px;gap:16px}
@@ -253,15 +247,7 @@ nav{gap:18px}
 #sessionUnit{width:75px}
 #sessionBody,#sessionUnit{font-size:16px;font-weight:450}
 #sessionBody{flex:1}
-@media(max-width:1130px){
- .tabs .icon{display:none}
- nav{gap:12px}.tabs{gap:3px}
- .tabs button{padding-inline:6px}
-}
 @media(max-width:945px){
- nav{height:auto;flex-wrap:wrap;padding-top:12px;gap:7px}
- .tabs{display:grid;order:3;grid-template-columns:repeat(6,1fr);flex-basis:100%;gap:0}
- .tabs button{height:43px;padding:2px;white-space:normal}
  .work-metrics{gap:6px}.work-metrics div{padding:12px 8px}
  .stage-row{grid-template-columns:112px minmax(0,1fr) minmax(0,1fr)}
 }
@@ -273,9 +259,6 @@ nav{gap:18px}
  .stage-swap{font-size:13px}
 }
 @media(max-width:640px){
- .tabs{grid-template-columns:repeat(3,1fr)}
- .tabs button{font-size:14px;height:42px}
- .tabs button[aria-current=page]{background:#ffffff09}
  .work-metrics{margin:14px 0}
  .work-metrics strong{font-size:clamp(16px,4.5vw,21px)}
  .work-keys{gap:9px;font-size:13px}
@@ -284,7 +267,7 @@ nav{gap:18px}
 @media(max-width:380px){
  .brand{gap:5px;font-size:19px}.brand svg{width:27px}
  #rackBtn{padding-inline:8px}
- .tabs button{font-size:13px}
+ .stage-load{font-size:16px}
  .stage-row{grid-template-columns:88px minmax(0,1fr)}
  .work-metrics div{padding:10px 5px}
  .work-metrics strong{font-size:15px}
@@ -364,7 +347,6 @@ nav{gap:18px}
   html[data-theme=dark] .chart circle{stroke:var(--surface)}
 }
 
-nav{gap:14px}.tabs{gap:2px}.tabs button{padding-inline:5px;gap:5px}
 #guideText{display:grid;grid-template-columns:1fr 1fr;gap:14px 30px;max-width:none;font-size:14px}
 #guideText>span{display:block;min-width:0}
 #guideText b{color:var(--green);display:block;font-size:12px;font-weight:700;letter-spacing:.055em;text-transform:uppercase;margin-bottom:2px}
@@ -380,12 +362,12 @@ nav{gap:14px}.tabs{gap:2px}.tabs button{padding-inline:5px;gap:5px}
 #rackRows .rackrow .plate{width:49px;padding-inline:3px}
 .hero .alt-total{text-align:center;color:#b5cbcf;font-size:14px;font-weight:600;margin-top:4px}
 .total input.long-number{font-size:42px}
-.weight-row summary{grid-template-columns:minmax(100px,1.1fr) 4fr auto 16px}
+.total:has(.long-number){gap:8px}
 @media(max-width:1360px){.tabs .icon{display:none}}
 @media(max-width:1120px){
- nav{height:auto;flex-wrap:wrap;padding-top:12px;gap:7px}
+ nav{width:100%;min-height:0;flex-wrap:wrap;padding-top:12px;gap:7px}
  .tabs{display:grid;order:3;grid-template-columns:repeat(8,minmax(0,1fr));flex-basis:100%;gap:0}
- .tabs button{height:46px;padding:2px;white-space:normal}
+ .tabs button{min-width:0;min-height:46px;padding:2px;line-height:1.15;overflow-wrap:anywhere}
 }
 @media(max-width:800px){
  .tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -410,7 +392,7 @@ nav{gap:14px}.tabs{gap:2px}.tabs button{padding-inline:5px;gap:5px}
 @media(max-width:530px){
  .tabs button{font-size:clamp(12px,3.35vw,14px)}
  .totals-unit>span{display:none}
- .weight-row summary{grid-template-columns:90px minmax(0,1fr) auto 13px;font-size:13px}
+ .weight-row summary{grid-template-columns:90px minmax(0,1fr) auto max-content;font-size:13px}
  .weight-row .best-recipe{white-space:normal;overflow-wrap:anywhere}
  .total input.long-number{font-size:clamp(24px,7.55vw,37px)}
  .total{gap:9px}
@@ -427,11 +409,12 @@ nav{gap:14px}.tabs{gap:2px}.tabs button{padding-inline:5px;gap:5px}
  #rackRows .rackrow .plate{width:37px}
  #rackRows .num{width:38px}
  .rackrow select{width:52px;padding-inline:2px}
+ #sessionMET{padding-inline:4px}
  .new-size{gap:4px}
  .new-size button{padding-inline:6px}
  .total button{width:33px;height:33px}
  .tabs button{font-size:11.5px}
- .weight-row summary{grid-template-columns:78px minmax(0,1fr) auto 11px;font-size:12px}
+ .weight-row summary{grid-template-columns:78px minmax(0,1fr) auto max-content;font-size:12px}
 }
 
 
@@ -596,6 +579,10 @@ html[data-theme=dark] .db-chart .db-cell.sel{color:var(--on-active)}
  .planner-form label{font-size:12px}
  .planner-form input{padding:10px 6px}
  .planner-form label:has(input){align-content:space-between}
+}
+@media(max-width:360px){
+ .planner-form .thirds{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .planner-form label:last-child{grid-column:1/-1}
 }
 </style>
 </head>
@@ -2363,7 +2350,7 @@ function energyPage(){
           <div class="label"><label for="sessionBody">Body weight</label><span class="row"><input type="number" id="sessionBody" inputmode="decimal" step="any" placeholder="Optional" value="${escapeHtml(x.sessionBody)}"><select id="sessionUnit" aria-label="Body weight unit">${options([['lb','lb'],['kg','kg']],x.sessionUnit)}</select></span></div>
           ${field('Session minutes','sessionMinutes',x.sessionMinutes,'min="1" max="1440"')}
         </div>
-        <label>Average activity for the session<select id="sessionMET">${options([[3.5,'Multiple lifts, 8-15 reps (3.5 MET)'],[5,'Squats or deadlifts (5 MET)'],[6,'Vigorous lifting (6 MET)']],x.sessionMET)}</select></label>
+        <label>Average activity for the session (MET)<select id="sessionMET">${options([[3.5,'Mixed lifts, 8-15 reps (3.5)'],[5,'Squats or deadlifts (5)'],[6,'Vigorous lifting (6)']],x.sessionMET)}</select></label>
       </div>
       <div class="session-estimate" id="sessionPanel" aria-live="polite"></div>
     </div>
