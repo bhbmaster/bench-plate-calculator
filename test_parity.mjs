@@ -63,6 +63,14 @@ test('both versions reject invalid inputs and incomplete coverage',()=>{
     assert.throws(()=>report(45,inventory(s),[g]));
     assert.notEqual(spawnSync(process.env.PYTHON||'python3',['bench_plates.py','--plates',s,'--plan',String(g)],{cwd:here}).status,0);
   }
+  // Only plain decimals: 4_5 must not silently become 45, and 1/4 or 1e1 are not plate sizes.
+  for(const s of ['1/4:2','1e1:2','4_5:2','0x10:2']){
+    assert.throws(()=>inventory(s));
+    assert.notEqual(spawnSync(process.env.PYTHON||'python3',['bench_plates.py','--plates',s],{cwd:here}).status,0);
+  }
+  for(const args of [['--bar','4_5'],['225','--bar','1e1'],['1/2'],['--warmup','2_25'],['--work','1e2']])
+    assert.notEqual(spawnSync(process.env.PYTHON||'python3',['bench_plates.py',...args],{cwd:here}).status,0);
+  assert.match(cli(['--plates','.5:2,45.:2','--max']),/0\.5/);
 });
 test('JSON file preserves terminal text, target selection and CSV output',()=>{
   const legacy=cli(['225','300','--all']);
