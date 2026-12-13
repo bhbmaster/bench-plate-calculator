@@ -278,7 +278,7 @@ python3 bench_plates.py --dumbbell yes4all200 --dark --report spinlock-report
 - [Yes4All 5ZWZ](https://www.lowes.com/pd/Yes4All-105-lb-Cast-Iron-Adjustable-Dumbbell-Set-with-Connectors-and-Weight-Plates/105706504) uses the standard 105 lb pair as its starting inventory. Any connector for joining the dumbbells is excluded.
 - The [Gold's Gym cast set box](https://i.ebayimg.com/images/g/kxgAAeSwJr1pYWTS/s-l1600.webp) for [RSWB-GG040T-2](https://simaro.co/gold-s-gym-ajustable-elenco-conjunto-de-mancuernas-40-lbs) lists two 3 lb handles, four spin-lock collars, four 6 lb plates and four 2.5 lb plates. Those handles and plates already total 40 lb. The preset uses 3 lb as the base because the package gives no separate collar mass. The vinyl set uses different components.
 
-**Missing a model?** Email [bhbmaster@gmail.com](mailto:bhbmaster@gmail.com?subject=Platewise%20preset%20request) with the model, units and a link to its weight chart or parts list, or [submit a pull request](https://github.com/bhbmaster/bench-plate-calculator/compare) to the [GitHub repository](https://github.com/bhbmaster/bench-plate-calculator). Include both implementations and a parity test for new presets.
+**Missing a model?** Email [bhbmaster@gmail.com](mailto:bhbmaster@gmail.com?subject=Platewise%20preset%20request) with the model, units and a link to its weight chart or parts list, or [submit a pull request](https://github.com/bhbmaster/bench-plate-calculator/compare) to the [GitHub repository](https://github.com/bhbmaster/bench-plate-calculator). See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add a preset.
 
 ## Warm-up loading guide
 
@@ -726,3 +726,7 @@ For example, two pairs of 45s make a 225 lb lift with a 45 lb bar, but they leav
 5. **Graphs.** `--graph` draws one bar per target using its minimum setup and labels each physical plate. `--overview` plots the minimum plate count and number of combinations against each attainable total. The CSV uses the same groups and records the per-side count of every size.
 
 The search examines one vector per possible matched setup and keeps every vector for reporting. It is intended for individual racks. Runtime and memory grow with the product of the per-size choices.
+
+## License
+
+Platewise is released under the [MIT License](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.
