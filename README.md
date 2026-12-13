@@ -18,6 +18,10 @@ python3 bench_plates.py --max --all
 
 ![A setup card exported from the app for 300 lb, with two 45s, a 35 and a 2.5 on each side](examples/300-lb.svg)
 
+## Learn the algorithms in Python
+
+Start with the [step-by-step video lesson and Python lab](videos/). Watch two ways to load 65 lb, follow each loop, and then see how grouping, subset sum and knapsack change the search. The 16-minute walkthrough includes worked examples and pauses to try them. An 8-minute review covers the same ideas at a faster pace.
+
 ## Get started
 
 - **Live app** - [All Combos](https://platewise.energetickangaroo16.chatgpt.site/#combos) shows every reachable barbell weight without a goal. Try [Dumbbells](https://platewise.energetickangaroo16.chatgpt.site/#dumbbells), [Spinlock](https://platewise.energetickangaroo16.chatgpt.site/#spinlock), [Warm-up](https://platewise.energetickangaroo16.chatgpt.site/#warmup) or [Energy in dark mode](https://platewise.energetickangaroo16.chatgpt.site/?theme=dark#energy).

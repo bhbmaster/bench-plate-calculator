@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platewise | Python algorithms</title>
+<style>
+* {box-sizing:border-box}
+:root {color-scheme:dark;--ink:#f4f8fa;--bg:#0b131f;--line:#283b4f;--lime:#c1f769;--slate:#a7bdcd}
+body {margin:auto;max-width:1600px;padding:clamp(16px,3vw,50px);background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header,nav,.next {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.next {justify-content:space-between}
+header {border-bottom:1px solid var(--line);padding-bottom:20px}
+b {letter-spacing:.1em;font-size:15px}
+b span {color:var(--lime)}
+button,a {color:inherit;font:inherit;cursor:pointer}
+a {text-underline-offset:.2em}
+button {border:1px solid var(--line);border-radius:9px;background:transparent;padding:9px 15px}
+button:hover {background:#20354a}button:disabled {opacity:.45;cursor:default}
+[aria-pressed=true] {background:var(--lime);color:#0c1520;font-weight:650}
+[aria-pressed=true]:hover {background:#d0ff87}
+h1 {font-size:clamp(27px,3.6vw,54px);letter-spacing:-.045em;line-height:1.12;margin:32px 0 14px}
+p {color:var(--slate);margin:8px 0 20px}
+main {display:grid;grid-template-columns:minmax(0,2.8fr) minmax(275px,1fr);align-items:start;gap:26px}
+video {width:100%;aspect-ratio:16/9;display:block;background:#060c15;border-radius:10px;border:1px solid var(--line)}
+.next {margin:18px 0}
+ol {margin:0;padding:0;list-style:none;max-height:min(74vh,52vw);overflow-y:auto;scrollbar-color:#425f78 transparent}
+li button {display:flex;text-align:left;width:100%;gap:15px;padding:12px;border:none;border-radius:6px;align-items:baseline}
+li span {color:var(--slate);font:14px ui-monospace,monospace}
+[aria-current=true] {background:#203539;color:var(--lime)}
+:focus-visible {outline:3px solid #75ceff}
+#message {color:#ffaf90}
+@media(max-width:880px){main{display:block}ol{max-height:none}nav{gap:6px}body{font-size:15px}.next{gap:6px}.next button{padding:9px}}
+</style>
+<header><b><span>PLATEWISE</span> / PYTHON LAB</b><nav aria-label="Choose lesson"><button id="step">Step by step</button><button id="quick">Quick review</button></nav></header>
+<h1>Python algorithms with a barbell</h1>
+<p id="info" aria-live="polite"></p>
+<main>
+<section>
+<video controls playsinline preload="metadata" poster="cover.jpg" aria-label="Platewise Python lesson with narration and captions"></video>
+<p id="message" role="status"></p>
+<div class="next"><button id="back">Previous</button><label><input id="advance" type="checkbox" checked> Play next chapter</label><button id="forward">Next</button></div>
+<p><a href="Platewise-lab.py" download>Download Python lab</a> &nbsp; <a id="download" download>Download current part</a></p>
+</section>
+<ol aria-label="Lesson chapters"></ol>
+</main>
+<script>
+const lists={"step":[["The 65 lb puzzle","step/01-the-puzzle.mp4"],["Follow the two nested loops","step/02-nested-loops.mp4"],["Replace loops with product","step/03-product.mp4"],["Match sizes and counts with zip","step/04-zip.mp4"],["Group setups by weight","step/05-dictionary.mp4"],["Choose the fewest plates","step/06-fewest-plates.mp4"],["Count rows and columns","step/07-counting-work.mp4"],["Big O and exponential growth","step/08-big-o-part1.mp4","step/08-big-o-part2.mp4"],["Keep a set of totals","step/09-sets.mp4"],["Skip or use the next pair","step/10-skip-or-use.mp4"],["Translate the checklist into Python","step/11-subset-sum.mp4"],["Measure the work of subset sum","step/12-dp-cost.mp4"],["Find the fewest pairs for a target","step/13-fewest-pairs.mp4"],["Why the loop runs backward","step/14-loop-direction.mp4"],["Read the knapsack code","step/15-knapsack.mp4"],["Prove a small rack is enough","step/16-cover-the-gaps.mp4"],["Score candidate purchases","step/17-compare-racks.mp4"],["Time and space for the search","step/18-purchase-cost.mp4"],["Try a new pair and check the answer","step/19-practice.mp4"]],"quick":[["The 65 lb puzzle","quick/01-the-puzzle.mp4"],["Cartesian product","quick/02-nested-loops.mp4"],["Group and rank","quick/03-group-and-rank-part1.mp4","quick/03-group-and-rank-part2.mp4"],["Time and memory","quick/04-big-o-part1.mp4","quick/04-big-o-part2.mp4"],["Bounded subset sum","quick/05-subset-sum-part1.mp4","quick/05-subset-sum-part2.mp4","quick/05-subset-sum-part3.mp4"],["0/1 knapsack","quick/06-knapsack.mp4"],["The purchase problem","quick/07-buy-a-rack-part1.mp4","quick/07-buy-a-rack-part2.mp4"],["Practice","quick/08-practice.mp4"]]};
+const $=s=>document.querySelector(s), video=$('video'), list=$('ol');
+let series='step',current=0,part=0;
+function choose(n,play=false,piece=0) {
+  const entries=lists[series];
+  if(n<0 || n>=entries.length) return;
+  current=n;
+  part=piece;
+  const [title,...files]=entries[n];
+  const file=files[part];
+  const suffix=files.length===1?'':' (part '+(part+1)+' of '+files.length+')';
+  $('#message').textContent='';
+  $('#info').textContent=(series==='step'?'Step by step':'Quick review')+' / '+(n+1)+' of '+entries.length+' / '+title+suffix;
+  $('#back').disabled=n===0;$('#forward').disabled=n===entries.length-1;
+  $('#download').href=video.src=file;
+  for(const [i,b] of Array.from(list.querySelectorAll('button')).entries()) b.setAttribute('aria-current',i===n);
+  const spot=list.children[n];
+  if(list.scrollHeight>list.clientHeight) list.scrollTop=spot.offsetTop-list.firstElementChild.offsetTop-75;
+  if(play) video.play().catch(()=>{$('#message').textContent='Press Play to continue.'});
+}
+function show(id) {
+  series=id;
+  for(const tab of ['step','quick']) $('#'+tab).setAttribute('aria-pressed',tab===series);
+  list.replaceChildren();
+  lists[id].forEach(([title],i)=>{
+    const li=document.createElement('li'),btn=document.createElement('button'),num=document.createElement('span');
+    num.textContent=String(i+1).padStart(2,'0');btn.append(num,title);
+    btn.onclick=()=>choose(i,true);li.append(btn);list.append(li);
+  });
+  choose(0);
+}
+video.onended=()=>{
+  if(part+2<lists[series][current].length) choose(current,true,part+1);
+  else if($('#advance').checked) choose(current+1,true);
+};
+video.onerror=()=>{$('#message').textContent='Keep index.html next to the step and quick folders, then reopen it.'};
+$('#back').onclick=()=>choose(current-1,true);
+$('#forward').onclick=()=>choose(current+1,true);
+$('#step').onclick=()=>show('step');
+$('#quick').onclick=()=>show('quick');
+show(location.hash==='#quick'?'quick':'step');
+</script>
+</html>
