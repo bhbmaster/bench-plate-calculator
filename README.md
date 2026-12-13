@@ -6,7 +6,8 @@ Use the **single-file app** or **Python terminal calculator** to explore a barbe
 
 - **See every combination your rack can make.** Open [All Combos](https://platewise.energetickangaroo16.chatgpt.site/#combos), no goal needed. It lists every reachable barbell weight and every balanced way to load it. The example rack makes **104 weights from 45 to 560 lb, with 576 balanced setups**. Tap any setup to see it on the bar, or export the whole list as CSV or JSON.
 - **Load one lift.** Calculator gives the fewest plates for any total and saves a setup diagram.
-- **Plan and train.** Find the smallest set of plates to buy, follow a warm-up plate by plate, estimate the work of a lift and keep a training plan and log.
+- **Buy plates for a range.** [Range Planner](https://platewise.energetickangaroo16.chatgpt.site/#range-planner) finds the fewest plates for your minimum, maximum and increment. With the default rack, 12 plates cover all 37 totals from 45 to 225 lb in 5 lb steps. Check the setup for each weight and save the result as your rack.
+- **Plan and train.** Follow a warm-up plate by plate, estimate the work of a lift and keep a training plan and log.
 - **Dumbbells too.** PowerBlock, NUOBELL and Spinlock kits, per hand or as a matched pair.
 - **Runs anywhere.** One offline HTML file, or `python3 bench_plates.py` with only the standard library.
 
@@ -23,7 +24,7 @@ python3 bench_plates.py --max --all
 - **Browser** - [Download index.html](https://raw.githubusercontent.com/bhbmaster/bench-plate-calculator/main/index.html) and open the saved file in a modern browser. If the link displays code, use Save As or the download button on [the file page](index.html). Calculations, charts, interactive diagrams and selector dumbbell photos work offline. Spinlock photos and source links require an internet connection.
 - **Terminal** - See the [CLI guide](docs/cli.md#cli-quick-start) for calculations, JSON, CSV and graphs.
 
-For barbells, start with **My rack**. Enter your plates (count both sides), save the rack and set the bar weight. For adjustable dumbbells, go straight to **Dumbbells**. Every tab starts with a short guide. The [app guide](docs/app.md) covers each view, personal settings, the training plan, backups and limits.
+For barbells, start with **My rack**. Enter your plates (count both sides), save the rack and set the bar weight. For adjustable dumbbells, go straight to **Dumbbells**. Each tab explains when to use it, what to enter and how to read the result, with a worked example. The [app guide](docs/app.md) covers each view, personal settings, the training plan, backups and limits.
 
 ## All Combos: every combination on your rack
 
@@ -46,6 +47,8 @@ The terminal does the same with `--max --all`, `--csv` and paging. See [Find eve
 ![Minimum setups for 225 lb and 300 lb](examples/225-and-300.png)
 
 ### Plan a purchase
+
+On a 45 lb bar, four 45 lb plates let you lift 225 lb, but they cannot make 50 lb. Use [Range Planner](docs/app.md#range-planner) to cover every target you specify. **My rack** sets the available sizes and maximum counts. **Save as Rack** replaces your inventory across the barbell tabs. **Reset to Default Rack** restores the original example plates.
 
 `--plan 225 300` finds the smallest set of plates that covers every step up to each goal, with a loading guide. See [Plan a purchase](docs/cli.md#plan-a-purchase) and [how the search works](docs/how-it-works.md).
 
@@ -72,6 +75,7 @@ python3 bench_plates.py --help                 # all options, units and examples
 python3 bench_plates.py --max --all            # every combination at every weight
 python3 bench_plates.py --csv combinations.csv # export every balanced setup
 python3 bench_plates.py 225 --all              # every way to load 225 lb
+python3 bench_plates.py --range 45 225 --increment 5  # one set for all 37 totals
 python3 bench_plates.py --plan 225 300         # smallest set to buy for each goal
 python3 bench_plates.py --warmup 225           # plate changes on the way to 225 lb
 python3 bench_plates.py --dumbbell powerblock  # all 27 PowerBlock EXP 90 settings

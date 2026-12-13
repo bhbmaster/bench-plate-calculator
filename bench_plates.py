@@ -159,6 +159,39 @@ def minimum_racks(bar, plates, goals, step=STEP):
     return best
 
 
+def solve_range(groups, weights):
+    """Find one smallest kit that can be reused for every requested total."""
+    targets = sorted((groups[w] for w in weights), key=len)
+    # Any pair count required by every recipe for one target is mandatory.
+    required = [0] * len(targets[0][0])
+    for recipes in targets:
+        for i, counts in enumerate(zip(*recipes)):
+            required[i] = max(required[i], min(counts))
+
+    def fits(vector, kit):
+        return all(n <= limit for n, limit in zip(vector, kit))
+
+    def recipe(choices, kit):
+        return next((v for v in choices if fits(v, kit)), None)
+
+    # Every candidate kit is also a way to load the original rack. The
+    # groups are in increasing mass order, so keep the first kit on a tie.
+    best, pairs = None, math.inf
+    for total, kits in groups.items():
+        if total < weights[-1]:
+            continue
+        for kit in kits:
+            n = sum(kit)
+            if n >= pairs:
+                break
+            if not fits(required, kit) or math.prod(x + 1 for x in kit) < len(weights):
+                continue
+            if all(recipe(choices, kit) is not None for choices in targets):
+                best, pairs = kit, n
+                break
+    return [2 * n for n in best], {w: recipe(groups[w], best) for w in weights}
+
+
 def numeric(value):
     """Match JavaScript number spelling for whole values in CSV files."""
     return int(value) if value == int(value) else value
@@ -471,7 +504,7 @@ def work_graph(path, report, unit, dark=False):
     save_chart(plt, fig, path, dark)
 
 
-def target_graph(path, bar, sizes, groups, targets, fmt, dark=False):
+def target_graph(path, bar, sizes, groups, targets, fmt, dark=False, title="Minimum plates for each lift"):
     """Draw the two sleeves of the bar for the minimum setup of each target."""
     plt = plotting()
     from matplotlib.patches import FancyBboxPatch, Rectangle
@@ -484,7 +517,7 @@ def target_graph(path, bar, sizes, groups, targets, fmt, dark=False):
     half_width = 3.1 + max(2, longest)
     fig, axes = plt.subplots(len(targets), 1, figsize=(max(7.6, half_width*1.02), 1.0+1.65*len(targets)), squeeze=False)
     fig.subplots_adjust(top=1-.77/fig.get_figheight(), bottom=.07, left=.06, right=.94, hspace=.22)
-    fig.suptitle("Minimum plates for each lift", x=.06, y=.97, ha="left", weight="bold", fontsize=17, color=ink)
+    fig.suptitle(title, x=.06, y=.97, ha="left", weight="bold", fontsize=17, color=ink)
     fig.text(.06, 1-.56/fig.get_figheight(), f"{fmt.bar_label} bar included in each total. " +
              ("Plate labels use their original units." if fmt.tagged else "Plate labels are in pounds."), color=dim, fontsize=10)
     for ax, weight in zip(axes[:, 0], targets):
@@ -681,6 +714,67 @@ def plan_purchases(args, parser, fmt):
         purchase_graph(args.overview, args.bar, options, goals, fmt, args.dark)
 
 
+def plan_range(args, parser, fmt):
+    def value(text):
+        try:
+            mass, unit = parse_mass(text, fmt.unit, quarter=False)
+        except argparse.ArgumentTypeError as exc:
+            parser.error(str(exc))
+        if unit != fmt.unit or mass * 10000 % fmt.scale or mass > 2**53 - 1:
+            parser.error(f"Enter range values in {fmt.unit} with up to four decimal places.")
+        return mass
+
+    low, high = map(value, args.range)
+    step = fmt.step if args.increment is None else value(args.increment)
+    if high < low or step <= 0:
+        parser.error("The maximum must be at least the minimum and the increment must be positive.")
+    if (high - low) % step:
+        parser.error("Choose an increment that lands exactly on the maximum.")
+    groups = enumerate_loads(args.bar, args.plates)
+    # A displayed mixed-unit minimum may be rounded. Resolve it once, then
+    # apply the exact step so a near miss never counts as a reachable total.
+    start = resolve_target(low, groups, fmt, parser)
+    weights = []
+    for i in range(int((high - low) // step) + 1):
+        weight = start + i * step
+        if weight not in groups:
+            parser.error(f"{fmt.show(low + i * step)} {fmt.unit} is unavailable. "
+                         "Change the range or edit --plates.")
+        weights.append(weight)
+    counts, steps = solve_range(groups, weights)
+    mass = sum(size * n for size, n in zip(args.plates, counts))
+    shown = text_page(weights, args, parser)
+    if args.json:
+        report = json_report(args.bar, args.plates, fmt)
+        report["range"] = {
+            "min": float(low / fmt.scale), "max": float(high / fmt.scale),
+            "increment": float(step / fmt.scale), "unit": fmt.unit, "counts": counts,
+            "plate_count": sum(counts), "plate_weight": mass / fmt.scale,
+            "steps": [{"total": w / fmt.scale, "per_side": v} for w, v in steps.items()]}
+        emit_json(args.json, report)
+    if args.json != Path("-"):
+        print(f"{sum(counts)} plates minimum ({fmt.show(mass)} {fmt.unit} of plates). "
+              f"Verified all {len(weights)} targets.")
+        print("Both sides combined: " + (fmt.describe(args.plates, counts) if any(counts) else "No plates"))
+        for w in shown:
+            print(f"{fmt.show(w)} {fmt.unit} | each side: {fmt.describe(args.plates, steps[w])}")
+    if args.csv:
+        with args.csv.open("w", newline="", encoding="utf-8") as output:
+            writer = csv.writer(output)
+            writer.writerow([f"total_{fmt.unit}", "plates_loaded", fmt.key("per_side"), *fmt.columns(args.plates)])
+            for w, v in steps.items():
+                writer.writerow([numeric(w / fmt.scale), 2 * sum(v), fmt.describe(args.plates, v), *v])
+    if args.graph or args.report:
+        recipes = {w: [v] for w, v in steps.items()}
+        title = "Range Planner - loads with the recommended set"
+        if args.graph:
+            target_graph(args.graph, args.bar, args.plates, recipes, weights, fmt, args.dark, title)
+        else:
+            for i in range(0, len(weights), 12):
+                path = args.report / f"range-{1 + i // 12:03}.png"
+                target_graph(path, args.bar, args.plates, recipes, weights[i:i+12], fmt, args.dark, title)
+
+
 def set_report_paths(args, parser):
     """Choose predictable report names without changing explicit output paths."""
     if not args.report:
@@ -689,6 +783,10 @@ def set_report_paths(args, parser):
         args.report.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
         parser.error(f"Cannot create report directory: {exc}")
+    if args.range:
+        args.csv = args.csv or args.report / "range.csv"
+        args.json = args.json or args.report / "range.json"
+        return
     if args.work is not None or args.warmup is not None:
         name = "work" if args.work is not None else "warmup"
         args.csv = args.csv or args.report / f"{name}.csv"
@@ -944,6 +1042,8 @@ def build_parser():
   python3 bench_plates.py --dumbbell golds40 --dark --report spinlock-report
   python3 bench_plates.py --max --all --plates "45:6,35:2,25:4,10:4,5:6,2.5:2"
   python3 bench_plates.py --plan --max --report full-range
+  python3 bench_plates.py --range 45 225
+  python3 bench_plates.py --range 125 225 --increment 10 --json -
   python3 bench_plates.py --warmup 225 --json -
   python3 bench_plates.py --work 103.0913kg --compare 225lb --unit kg
   python3 bench_plates.py --work 125 --exercise bench --height-in 70 --equivalents
@@ -964,6 +1064,8 @@ https://github.com/bhbmaster/bench-plate-calculator
                             f"Selectors: {', '.join(DUMBBELLS)}. Spinlocks: {', '.join(SPINLOCKS)}.")
     modes.add_argument("--plan", action="store_true",
                        help="Find the smallest set covering every 5 lb step (2.5 kg with --unit kg) from the bar to each goal.")
+    modes.add_argument("--range", nargs=2, metavar=("MIN", "MAX"),
+                       help="Find one minimum set covering every requested total from MIN to MAX in --unit, inclusive.")
     modes.add_argument("--warmup", metavar="WEIGHT",
                        help="Show reachable loads and plate changes at 40, 60, 80 and 90 percent, then the target.")
     modes.add_argument("--work", metavar="WEIGHT",
@@ -986,6 +1088,8 @@ https://github.com/bhbmaster/bench-plate-calculator
     combos.add_argument("--max", dest="max_range", action="store_true",
                         help="Select every reachable total, or the last continuous step with --plan.")
     combos.add_argument("--all", action="store_true", help="List all setups or all tied minimum sets.")
+    combos.add_argument("--increment", metavar="STEP",
+                        help="Step for --range in the selected unit (default 5 lb or 2.5 kg).")
     work = parser.add_argument_group("Work on the load (--work)")
     work.add_argument("--exercise", choices=BASE_RISE, metavar="LIFT",
                       help=f"Estimate vertical rise for a lift (default bench press). Choose from {', '.join(BASE_RISE)}.")
@@ -1048,7 +1152,9 @@ def main():
         parser.error("--page above 1 requires a numeric --page-size.")
     if args.work is not None and args.page_size is not None:
         parser.error("Use pagination for weights, purchase goals, warm-up steps or dumbbells.")
-    if args.work is not None or args.warmup is not None or args.dumbbell:
+    if args.increment is not None and not args.range:
+        parser.error("--increment requires --range MIN MAX.")
+    if args.work is not None or args.warmup is not None or args.dumbbell or args.range:
         if args.targets or args.max_range or args.all or args.overview:
             parser.error("Positional targets, --max, --all and --overview apply only to load and plan modes.")
     if args.stage is not None and not args.dumbbell:
@@ -1098,6 +1204,9 @@ def main():
     set_report_paths(args, parser)
     if args.plan:
         plan_purchases(args, parser, fmt)
+        return
+    if args.range:
+        plan_range(args, parser, fmt)
         return
     groups = enumerate_loads(args.bar, args.plates)
     targets = list(groups) if args.max_range else args.targets

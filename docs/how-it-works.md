@@ -4,12 +4,32 @@
 
 ## How the purchase search works
 
+**All Combos / Minimum set** and `--plan` compare purchases for goals that start at the bare bar.
+
 1. Enumerate every possible set of matched pairs within the size limits. Choosing zero of a size is allowed.
 2. For each set, start with a set of attainable totals containing the empty bar. For each new pair, add twice its plate size to every previously attainable total and keep both the original and new totals. This is a bounded subset sum calculation.
 3. Starting at the bar, advance by the selected step (5 lb or 2.5 kg) until the first missing total. A purchase qualifies only if this continuous range reaches the goal.
 4. Keep every qualifying set with the lowest number of physical plates. Sort ties by total weight purchased. For each row of the guide, run the loading calculation on the chosen set.
 
 For example, two pairs of 45s make a 225 lb lift with a 45 lb bar, but they leave 50 lb unreachable. With the 12-plate purchase, 225 lb uses 45 + 25 + 10 + 5 + 5 per side.
+
+### Range Planner
+
+[Range Planner](app.md#range-planner) and `--range` check just the targets you specify. Suppose you have a 45 lb bar and can buy one pair each of 2.5 lb and 5 lb plates. You want every 5 lb step from 45 through 60.
+
+| Target | Plates on each side |
+|---|---|
+| 45 lb | None |
+| 50 lb | 2.5 |
+| 55 lb | 5 |
+| 60 lb | 5 + 2.5 |
+
+One pair can make only two totals, the bare bar and the bar with that pair. Both pairs together cover all four targets, so four plates are the minimum. If you ask for just 45 and 55 in a single 10 lb step, the pair of 5s is enough.
+
+1. List the requested totals, including both endpoints. Look up all balanced setups for each total. If even the full rack cannot make one, report the first gap.
+2. Treat each balanced setup as a possible shopping list. Skip lists that cannot reach the heaviest target, lack a required pair or have too few possible setups. For example, a single pair cannot cover four targets.
+3. For each remaining list, check whether **every target** has at least one setup that fits the list. Test targets with fewer options first so a failed list can be discarded quickly. Reuse the plates between lifts.
+4. Pick the fewest physical plates, then the lightest purchase. Show one winning list and a verified setup for each target. Counts on the list include both sides, so multiply each per-side count by two when checking it against the purchase.
 
 ## How the loading calculation works
 

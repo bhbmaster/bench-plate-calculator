@@ -4,7 +4,7 @@
 
 ## Use the app
 
-Every tab starts with a short guide to its inputs and results. For barbells, start with **My rack**. Change the sizes, units and counts or paste `45:6,35:2,25:4,10:4,5:6,2.5:2` and choose **Apply to list**, then **Save rack**. Count both sides. An odd plate stays off the bar until it has a match. Choose the exercise and set the empty bar weight and unit separately. For adjustable dumbbells, go straight to **Dumbbells**.
+Every tab starts with a guide explaining when to use it, what to enter and how to read the result. Each includes an example. For barbells, start with **My rack**. Change the sizes, units and counts or paste `45:6,35:2,25:4,10:4,5:6,2.5:2` and choose **Apply to list**, then **Save rack**. Count both sides. An odd plate stays off the bar until it has a match. Choose the exercise and set the empty bar weight and unit separately. For adjustable dumbbells, go straight to **Dumbbells**.
 
 Platewise follows your device's light or dark theme by default. Use the toggle in the header to save a preference on this device. A link with `?theme=dark` opens a dark preview. Older `#range` links still open **All Combos**.
 
@@ -15,6 +15,7 @@ Platewise follows your device's light or dark theme by default. Use the toggle i
 | Calculator / All combinations | Filter by totals such as `225, 300`. Switch between all recipes, tied minimums and diagrams. Change the page size or show **All**. Print the filtered list or export the entire rack as CSV or JSON. |
 | All Combos / All combinations | **Use full range** starts checked. Expand any reachable total or select a chart bar to see every setup. Tap a setup to see it on the barbell. Uncheck the box to set an upper limit. CSV and JSON follow the displayed range. |
 | All Combos / Minimum set | See the fewest plates to own for every 5 lb or 2.5 kg step from the bare bar. Uncheck **Use full range** to compare goals such as `225, 300` in lb. Select any tied set to update its loading guide and CSV. My rack sets purchase limits for this mode. |
+| [Range Planner](#range-planner) | Choose your own first weight, last weight and increment. Find one minimum purchase that covers every target in that range, check each setup and optionally save the plates to My rack. |
 | Warm-up | Pick a target you can load. Follow the [plate changes](warmup-and-energy.md#warm-up-loading-guide) on each side from the bare bar to that weight. |
 | Dumbbells | Choose a selector model or [Spinlock](dumbbells.md#spinlock-dumbbells). Select a weight to see its dial, block setting or plates per end. View weights per hand, matched pairs where available and gaps between loads. |
 | Energy | Enter the total load, vertical rise, reps and sets. Compare [work for two loads](warmup-and-energy.md#energy-and-volume) and browse [energy equivalents](warmup-and-energy.md#energy-equivalents) for one rep, one set or the whole exercise. Optionally estimate calories for the whole session. |
@@ -24,6 +25,23 @@ Platewise follows your device's light or dark theme by default. Use the toggle i
 Both **All Combos** views recalculate when you change the bar or rack. Submitting a blank field restores the full range. Entering 1000 lb with the example rack uses its 560 lb maximum. In **All combinations**, a 300 lb limit shows 52 weights and 288 setups. The full range shows 104 weights and 576 setups.
 
 A rack can have gaps. For example, a 45 lb bar with four 45 lb plates reaches 45, 135 and 225 lb. **All combinations** includes all three. **Minimum set** stops at the bar because the first 5 lb step is unavailable.
+
+### Range Planner
+
+Use [Range Planner](https://platewise.energetickangaroo16.chatgpt.site/#range-planner) if you know which weights you want to lift. For example, entering 135 to 225 lb in 90 lb steps asks for exactly two totals, 135 and 225. With a 45 lb bar, use one 45 on each side for the first lift and two per side for the second. This plan works even though 140 lb is unreachable.
+
+1. Set the empty bar weight. In **My rack**, specify the sizes you can buy and the maximum number of each, counting both sides. The planner starts from scratch and minimizes the number of plates. To find only the additions to an existing rack for a workout schedule, use **Training plan**.
+2. Enter the minimum and maximum totals, including the bar, and a positive increment in the displayed unit. The increment must land exactly on the maximum. For example, 45 to 55 by 5 gives 45, 50 and 55. A maximum of 57 would leave a partial step.
+3. Review the shopping list and check the loading guide. The list counts both sides. The guide shows what goes on **one side** at each weight. Repeat that setup on the other side. If a target is missing, adjust the available plates or the range.
+4. **Save as Rack** replaces the shared barbell inventory with the recommended quantities. This also changes the limits for your next search. **Reset to Default Rack** restores the original example inventory. To keep a custom inventory for later, use **Back up data** before replacing it.
+
+With the default rack and a 45 lb bar, **45 to 225 lb by 5 lb** gives `(225 - 45) / 5 + 1 = 37` targets. The smallest purchase has **12 plates** weighing 185 lb in total.
+
+| Size in lb | 45 | 25 | 10 | 5 | 2.5 |
+|---|---:|---:|---:|---:|---:|
+| Plates to buy | 2 | 2 | 2 | 4 | 2 |
+
+For 50 lb, use one 2.5 lb plate per side. For 225 lb, use 45 + 25 + 10 + 5 + 5 per side. You can reuse the same plates at different weights. See [how the planner verifies the set](how-it-works.md#range-planner) or [run it in the terminal](cli.md#range-planner).
 
 ### Browsing long lists
 
@@ -86,4 +104,4 @@ Browser storage for local files can vary. Make a backup before moving or replaci
 
 For a stable local address, you can serve the directory with `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000/). Reuse the same address and port.
 
-The browser accepts up to 14 distinct sizes, 100 plates per size, 10,000 lb of plates and 50,000 balanced setups. Training blocks support up to 200 jumps and 2,000 visits before the goal. The purchase search stops after 350,000 branches or 100 additional plates and reports the limit instead of claiming an unverified minimum.
+The browser accepts up to 14 distinct sizes, 100 plates per size, 10,000 lb of plates and 50,000 balanced setups. Training blocks support up to 200 jumps and 2,000 visits before the goal. The Training plan purchase search stops after 350,000 branches or 100 additional plates and reports the limit instead of claiming an unverified minimum.

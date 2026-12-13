@@ -15,7 +15,9 @@ With that rack, **All Combos** finds eight totals. A few examples, rounded here 
 | 45 lb | 134.09 | 60.82 |
 | 45 lb + 20 kg + 2.5 lb | 227.28 | 103.09 |
 
-**Display and inputs.** Calculator, All Combos, Warm-up, Energy and Dumbbells share the display unit. For **Minimum set**, the required step is 5 lb when displaying lb and 2.5 kg when displaying kg. Training plan and Workout log use the bar's unit. Check your start, goal and jumps after changing the bar unit. Energy accepts loads in the selected display unit. Your body weight unit is independent.
+**Display and inputs.** Calculator, All Combos, Range Planner, Warm-up, Energy and Dumbbells share the display unit. Training plan and Workout log use the bar's unit. Check your start, goal and jumps after changing the bar unit. Your body weight unit is independent.
+
+**Planning a purchase.** For **Minimum set**, the required step is 5 lb when displaying lb and 2.5 kg when displaying kg. In [Range Planner](app.md#range-planner), enter both endpoints and your own increment in the displayed unit. A converted minimum can use the displayed four-decimal value if it identifies a single load. The planner adds each increment to the exact mass. For example, a 20 kg bar displays as 44.0925 lb. Adding one pair of 2.5 lb plates gives 49.0925 lb.
 
 In the terminal, `--unit kg` sets the output unit and the unit of bare target numbers. The bar and plate list always default to lb when a suffix is missing. Use `20kg` or `45lb` to make the original markings explicit. Plate sizes use increments of 0.25 in the marked unit.
 

@@ -15,8 +15,8 @@ const cli = (args) => execFileSync(process.env.PYTHON || 'python3',
 const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 assert.equal(scripts.length,2);
 const engine = new Function(scripts[0]+
-  '\nreturn {report,inventory,forecast,buyFor,bestLoads,purchases,protein,steps,add,zero,dot,sum};')();
-const {report,inventory,forecast,buyFor,bestLoads,purchases,protein,steps,add,zero,dot,sum}=engine;
+  '\nreturn {report,inventory,solveRange,forecast,buyFor,bestLoads,purchases,protein,steps,add,zero,dot,sum};')();
+const {report,inventory,solveRange,forecast,buyFor,bestLoads,purchases,protein,steps,add,zero,dot,sum}=engine;
 const spec='45:6,35:2,25:4,10:4,5:6,2.5:2';
 const rack=inventory(spec);
 const p={bar:45,start:125,goal:225,jump:5,days:[1,4],date:'2026-12-12',sets:3,reps:5,ready:4};
@@ -1121,4 +1121,137 @@ test('dumbbell energy uses the exact per-hand or pair load across display units'
     assert.equal(run('shownWork.total_lb'),+weight);
     assert.deepEqual(normalized(run('workEquivalents(shownWork)')),normalized(report.equivalents));
   }
+});
+
+test('every tab and equipment mode explains the inputs, output and a worked example',()=>{
+  const {run,get,click}=ui();
+  const guide=()=>get('guideText').innerHTML;
+  for(const key of run('Object.keys(menus)')){
+    click('tab:'+key);
+    for(const heading of ['When to use it','What to enter','What you get','Example'])
+      assert.match(guide(),new RegExp('<b>'+heading+'</b> [^<]{18,}'),key+' / '+heading);
+    assert.doesNotMatch(guide(),/undefined|NaN/);
+  }
+  click('tab:buy');
+  assert.match(guide(),/45, 135 and 225 lb/);
+  click('rangeView:minimum');
+  assert.match(guide(),/2.5 lb plates/);
+  click('display:kg');
+  assert.match(guide(),/1.25 kg plates/);
+  click('tab:db');
+  click('dbModel:nuobell32');
+  assert.match(guide(),/20 kg pair/);
+  click('dbKind:spin');
+  assert.match(guide(),/both ends/);
+});
+
+test('Range Planner agrees with exhaustive small-rack search, including odd counts and ties',()=>{
+  // Independently reload each possible purchase, then compare every range
+  // with the lightest of the smallest purchases covering all its targets.
+  const small=inventory('10:3,7.5:2,5:4,2.5:2');
+  const options=report(45,small).loads.flatMap(g=>g.per_side.map(v=>{
+    const counts=v.map(x=>2*x);
+    const totals=new Set(report(45,{sizes:small.sizes,counts}).loads.map(t=>t.total_lb));
+    return {counts,totals};
+  })).sort((a,b)=>sum(a.counts)-sum(b.counts)||dot(small.sizes,a.counts)-dot(small.sizes,b.counts));
+  for(const step of [5,10,15]) for(let low=45;low<=105;low+=5) for(let high=low;high<=105;high+=step){
+    const targets=Array.from({length:(high-low)/step+1},(_,i)=>low+i*step);
+    const winner=options.find(o=>targets.every(w=>o.totals.has(w)));
+    const plan=solveRange(45,small,low,high,step);
+    assert.deepEqual(plan.counts,winner.counts);
+    assert.deepEqual(plan.steps.map(([w])=>w),targets);
+    for(const [w,v] of plan.steps){
+      assert.ok(v.every((n,i)=>2*n<=plan.counts[i]));
+      assert.equal(45+2*dot(small.sizes,v),w);
+    }
+  }
+});
+
+test('Range Planner exports match CLI including custom starts, single totals and converted bars',()=>{
+  const app=ui('#range-planner');
+  const plan=compareExports(app,['--range','45','225']).range;
+  assert.deepEqual(plan.counts,[2,0,2,2,4,2]);
+  assert.equal(plan.plate_count,12);
+  assert.equal(plan.plate_weight,185);
+  assert.equal(plan.steps.length,37);
+  for(const [spec,bar,barUnit,unit,min,max,step] of [
+    ['45:4',45,'lb','lb',135,225,90],
+    ['10:2,5:4',45,'lb','lb',65,85,10],
+    ['45:2',45,'lb','lb',45,45,5],
+    ['10kg:2,1.25kg:4,45lb:2',20,'kg','kg',20,25,2.5],
+    ['20kg:2,2.5lb:2',20,'kg','lb',44.0925,49.0925,5],
+    ['20kg:2,2.5lb:2',20,'kg','lb',132.2774,137.2774,5]
+  ]){
+    const page=rackPage(spec,bar,barUnit);
+    page.click('tab:planner');
+    if(unit==='kg') page.click('display:kg');
+    for(const [id,v] of Object.entries({rangeMin:min,rangeMax:max,rangeStep:step})) page.get(id).value=String(v);
+    page.run('readPlanner(false)');
+    const args=['--bar',bar+barUnit,'--unit',unit,'--plates',spec,'--range',String(min),String(max)];
+    if(step!==2.5) args.push('--increment',String(step));
+    compareExports(page,args);
+  }
+  const paged=cli(['--range','45','225','--page-size','5','--page','8']);
+  assert.match(paged,/Verified all 37 targets/);
+  assert.match(paged,/225 lb/);
+  assert.doesNotMatch(paged,/215 lb/);
+});
+
+test('Range Planner rejects gaps even when both endpoints are reachable, and rejects uneven ranges',()=>{
+  assert.throws(()=>solveRange(45,inventory('45:4'),45,225,5),/50 lb is unavailable/);
+  rejectCli('--plates','45:4','--range','45','225');
+  for(const [low,high,step] of [[40,45,5],[55,45,5],[45,226,5],[45,225,0],[45,225,-5],[45,45,0.00001]]){
+    assert.throws(()=>solveRange(45,rack,low,high,step));
+    rejectCli('--range',String(low),String(high),'--increment',String(step));
+  }
+  rejectCli('--increment','5');
+  rejectCli('--range','45','225','--plan');
+});
+
+test('Range Planner saves one rack across tabs, persists it, and can undo or reset it',()=>{
+  const {run,get,click}=ui('#range-planner');
+  assert.equal(run('tab'),'planner');
+  assert.equal(ui('#range').run('tab'),'buy');
+  assert.match(get('content').innerHTML,/37 of 37 verified/);
+  const original=run('data.spec');
+  click('savePlannerRack');
+  const saved=JSON.parse(run('localStorage.getItem(storageKey)'));
+  assert.deepEqual(inventory(saved.spec).counts,[2,0,2,2,4,2]);
+  assert.equal(ui('#calculator','',saved).run('groups.at(-1).total_lb'),230);
+  for(const tab of ['calc','buy','warmup','energy','plan','log','db','planner']){
+    click('tab:'+tab);
+    assert.equal(run('data.spec'),saved.spec);
+    assert.equal(run('groups.length'),38);
+  }
+  click('undoPlannerRack');
+  assert.equal(run('data.spec'),original);
+  click('savePlannerRack');
+  click('resetPlannerRack');
+  assert.equal(JSON.parse(run('localStorage.getItem(storageKey)')).spec,original);
+  assert.equal(run('groups.length'),104);
+  assert.equal(run('groups.at(-1).total_lb'),560);
+});
+test('Range edits invalidate a previous purchase and a missing target cannot overwrite the rack',()=>{
+  const {run,get,click,listeners}=ui('#range-planner');
+  const input=(min,max,step)=>{
+    for(const [id,v] of Object.entries({rangeMin:min,rangeMax:max,rangeStep:step})) get(id).value=String(v);
+    listeners.input({target:get('rangeMax')});
+    assert.equal(run('rangeResult'),null);
+    assert.throws(()=>click('savePlannerRack'),/Calculate/);
+    listeners.submit({preventDefault(){},target:{id:'plannerForm'}});
+  };
+  input(135,225,90);
+  assert.equal(run('rangeResult.plateCount'),4);
+  click('savePlannerRack');
+  const spec=run('data.spec');
+  input(45,225,5);
+  assert.match(get('content').innerHTML,/50 lb is unavailable/);
+  assert.doesNotMatch(get('content').innerHTML,/Save as Rack/);
+  assert.equal(run('data.spec'),spec);
+  click('resetPlannerRack');
+  assert.equal(run('rangeResult.steps.length'),37);
+  input(45,45,5);
+  click('savePlannerRack');
+  assert.equal(run('groups.length'),1);
+  assert.equal(run('sum(rack.counts)'),0);
 });

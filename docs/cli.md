@@ -31,6 +31,9 @@ python3 bench_plates.py --dumbbell dwp2
 # Find the smallest set to buy for each goal.
 python3 bench_plates.py --plan 225 300
 
+# Cover just the requested totals, including both endpoints.
+python3 bench_plates.py --range 45 225 --increment 5
+
 # See which plates to change on the way to 225 lb.
 python3 bench_plates.py --warmup 225
 
@@ -58,6 +61,9 @@ python3 bench_plates.py --plates "45:6,35:2,25:4,10:4,5:6,2.5:2" --report rack-r
 # Both shopping lists, all tied sets in JSON and a side-by-side loading guide.
 python3 bench_plates.py --plan 225 300 --report purchase-report
 
+# One shopping list with verified setups for 37 targets.
+python3 bench_plates.py --range 45 225 --report range-report
+
 # A 30 lb curl bar, including a pair of 1.25 lb microplates.
 python3 bench_plates.py --bar 30 --plates "10:4,5:4,2.5:2,1.25:2" --report curls
 
@@ -73,6 +79,8 @@ python3 bench_plates.py --dumbbell powerblock --stage 3 --dark --report dumbbell
 
 The rack report includes `combinations.csv`, `loads.json`, `overview.png` and `barbells-001.png` onward, with up to 12 weights per page. A purchase report includes `loading-guide.csv`, `purchases.json`, `loading-guide.png` and `minimum-purchase.png`. Explicit output flags override the corresponding report defaults. An explicit `--graph` draws just the chosen targets instead of paginating every weight.
 
+Range Planner writes `range.csv`, `range.json` and `range-001.png` onward. The example produces four diagram pages with up to 12 targets each.
+
 Warm-up reports contain `warmup.csv`, `warmup.json` and `warmup.png`. Energy reports use `work.csv`, `work.json` and `work.png`. If a session estimate is included, the CSV records it on the primary work row only. The graph shows joules.
 
 Dumbbell reports include `dumbbells.csv`, `dumbbells.json` and `dumbbells.png`. CSV has one row per selector setting or balanced spinlock setup. A weight with multiple setups appears on multiple rows. The pair column is blank for a single-handle kit.
@@ -83,6 +91,7 @@ Dumbbell reports include `dumbbells.csv`, `dumbbells.json` and `dumbbells.png`. 
 # Machine-readable output on stdout.
 python3 bench_plates.py --json -
 python3 bench_plates.py --plan 225 300 --json -
+python3 bench_plates.py --range 45 225 --json -
 python3 bench_plates.py --warmup 225 --json -
 python3 bench_plates.py --work 125 --compare 225 --session 30 --body-kg 80 --json -
 python3 bench_plates.py --bar 20kg --plates "45lb:2,20kg:2,2.5:2" --unit kg --json -
@@ -101,6 +110,7 @@ A dash after `--json` suppresses normal text for piping. Plate count vectors fol
 |---|---|
 | Loading | `loads[].per_side` contains every per-side count vector for that total. |
 | Purchase | `plans[].kits[].counts` counts the whole set. `through_lb` gives its continuous coverage. |
+| Range Planner | `range.counts` gives the recommended quantities for both sides. `range.plate_count` and `range.plate_weight` give the number and combined weight of the plates in `range.unit`. Each entry in `range.steps` has a `total` and one `per_side` setup. |
 | Warm-up | `target_lb` is the final load. Each `warmup` row includes the nominal `percent`, actual `total_lb` and one `per_side` count vector. `remove_lb` and `add_lb` list individual plate weights in the order to move them on each side. |
 | Barbell modes with kg | Any kg bar, kg plate size or kg output uses `unit` for results and preserves the original markings in `bar` and `sizes` (e.g. `"20kg"`). Numerical fields are `total`, `target`, `goal` and `through` as applicable. Warm-up `remove` and `add` list plate markings. |
 | Selector dumbbells | `model`, `name`, `stage`, `unit` and `native_unit` identify the preset and units. Each `settings` row includes `selector`, `blocks`, `adders`, `per_hand` and `pair`. The `missing` list gives per-hand gaps in the output unit. NUOBELL uses `null` for stage, blocks and adders. |
@@ -156,6 +166,23 @@ This example intentionally exits with status 2 and reports 225 lb as the nearest
 
 ## Plan a purchase
 
+### Range Planner
+
+Use `--range MIN MAX` to find one minimum purchase for a specific sequence of weights. Both totals include the bar. Set `--increment` to a positive step that lands exactly on the maximum. The default is 5 lb or 2.5 kg with `--unit kg`. Enter all three numbers in the output unit, with up to four decimal places. The minimum can be above the empty bar.
+
+```bash
+# All 37 totals from 45 through 225 lb. Save a loading guide.
+python3 bench_plates.py --range 45 225 --increment 5 --csv range.csv
+
+# Only 135 and 225 lb. Four 45 lb plates cover both.
+python3 bench_plates.py --range 135 225 --increment 90 --plates "45:4"
+
+# One pair each of 1.25 kg and 2.5 kg plates covers four targets.
+python3 bench_plates.py --unit kg --bar 20kg --plates "2.5kg:2,1.25kg:2" --range 20 27.5
+```
+
+`--plates` sets the sizes and maximum counts available to buy. The result counts both sides, then gives one setup **per side** for every target. The first example needs 12 plates with a combined weight of 185 lb. When two sets have the same number of plates, the lighter purchase wins. If the full rack cannot cover the range, the calculator reports the first missing weight. See [how the search works](how-it-works.md#range-planner).
+
 ### Compare goals and alternative purchases
 
 ```bash
@@ -200,7 +227,7 @@ python3 -m pip install "matplotlib>=3.6"
 | `--json` | All per-side vectors in order | Every tied minimum set with coverage limits |
 | `--report` | CSV, JSON, overview and diagrams for all weights | CSV, JSON, purchase chart and loading guide |
 
-Use **one** of `--plan`, `--warmup`, `--dumbbell` or `--work`, or omit all four for loading mode. Positional targets, `--all`, `--max` and `--overview` apply only to loading and purchase modes. All modes support `--graph`, `--csv`, `--json` and `--report`.
+Use **one** of `--plan`, `--range`, `--warmup`, `--dumbbell` or `--work`, or omit them for loading mode. Positional targets, `--all`, `--max` and `--overview` apply only to loading mode and `--plan`. All modes support `--graph`, `--csv`, `--json` and `--report`.
 
 ### Dark chart exports
 

@@ -364,7 +364,7 @@ nav{gap:18px}
   html[data-theme=dark] .chart circle{stroke:var(--surface)}
 }
 
-nav{gap:14px}.tabs{gap:2px}.tabs button{padding-inline:7px}
+nav{gap:14px}.tabs{gap:2px}.tabs button{padding-inline:5px;gap:5px}
 #guideText{display:grid;grid-template-columns:1fr 1fr;gap:14px 30px;max-width:none;font-size:14px}
 #guideText>span{display:block;min-width:0}
 #guideText b{color:var(--green);display:block;font-size:12px;font-weight:700;letter-spacing:.055em;text-transform:uppercase;margin-bottom:2px}
@@ -381,11 +381,14 @@ nav{gap:14px}.tabs{gap:2px}.tabs button{padding-inline:7px}
 .hero .alt-total{text-align:center;color:#b5cbcf;font-size:14px;font-weight:600;margin-top:4px}
 .total input.long-number{font-size:42px}
 .weight-row summary{grid-template-columns:minmax(100px,1.1fr) 4fr auto 16px}
-@media(max-width:1190px){.tabs .icon{display:none}.tabs button{padding-inline:5px}}
-@media(max-width:1020px){
+@media(max-width:1360px){.tabs .icon{display:none}}
+@media(max-width:1120px){
  nav{height:auto;flex-wrap:wrap;padding-top:12px;gap:7px}
- .tabs{display:grid;order:3;grid-template-columns:repeat(7,1fr);flex-basis:100%;gap:0}
- .tabs button{height:43px;padding:2px;white-space:normal}
+ .tabs{display:grid;order:3;grid-template-columns:repeat(8,minmax(0,1fr));flex-basis:100%;gap:0}
+ .tabs button{height:46px;padding:2px;white-space:normal}
+}
+@media(max-width:800px){
+ .tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media(max-width:780px){
  .head{display:grid;grid-template-columns:auto 1fr;align-items:center}
@@ -400,9 +403,7 @@ nav{gap:14px}.tabs{gap:2px}.tabs button{padding-inline:7px}
 .head .lift-select{display:flex;gap:8px}
 .head .lift-select button{white-space:nowrap}
 @media(max-width:690px){
- .tabs{grid-template-columns:repeat(12,minmax(0,1fr))}
- .tabs button{grid-column:span 3;font-size:13px}
- .tabs button:nth-child(n+5){grid-column:span 4}
+ .tabs button{font-size:13px}
  .tabs button[aria-current=page]{background:#ffffff0a}
  .warm-art strong{font-size:32px}
 }
@@ -577,6 +578,25 @@ html[data-theme=dark] .db-chart .db-cell.sel{color:var(--on-active)}
  .work-preview>.split{gap:7px}
  .work-preview .ghost{font-size:13px}
 }
+/* Range Planner */
+.planner-grid{align-items:stretch}
+.planner-form{align-content:start}
+.planner-form .thirds{grid-template-columns:repeat(3,minmax(0,1fr))}
+.planner-form .error:empty{display:none}
+.planner-tally{display:flex;gap:5px 15px;align-items:baseline;flex-wrap:wrap;color:var(--sub)}
+.planner-tally strong{font-size:30px;letter-spacing:-.04em;color:var(--ink)}
+.shopping-list{list-style:none;padding:0;margin:0}
+.shopping-list li{display:grid;grid-template-columns:90px 1fr auto;align-items:center;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+.shopping-list .plate{justify-content:center;width:74px}
+.shopping-list span:nth-child(2){color:var(--sub);font-size:14px}
+#plannerPending[hidden],#plannerKit[hidden],#plannerProof[hidden]{display:none}
+@media(max-width:900px){.planner-grid{grid-template-columns:1fr}}
+@media(max-width:530px){
+ .planner-form .thirds{gap:7px}
+ .planner-form label{font-size:12px}
+ .planner-form input{padding:10px 6px}
+ .planner-form label:has(input){align-content:space-between}
+}
 </style>
 </head>
 <body>
@@ -698,6 +718,71 @@ function purchases(bar,rack,goals){
   }
   return {plans,series:series.reverse()};
 }
+// A rack is a shopping list of available sizes and quantities. A kit is one
+// subset of its pairs, reused for every requested load (including both ends).
+function solveRange(bar,rack,low,high,step,unit='lb',available=loads(bar,rack)){
+  const scale=massScale[unit],shown=mass=>+(mass/scale).toFixed(4);
+  const inputs=[low,high,step];
+  check(scale && inputs.every(n=>Number.isFinite(n)&&Number.isSafeInteger(Math.round(n*scale))&&+n.toFixed(4)===n),
+    'Enter a minimum, maximum and increment with up to four decimal places.');
+  check(low>=shown(ticks(bar)),'Start at or above the empty bar ('+shown(ticks(bar))+' '+unit+').');
+  check(high>=low,'The maximum must be at least the minimum.');
+  check(step>0,'Enter an increment greater than zero.');
+  const [start,end,jump]=inputs.map(n=>Math.round(n*10000));
+  const exact=n=>(n%10000)*scale%10000===0;
+  check((end-start)%jump===0,'Choose an increment that lands exactly on the maximum.');
+
+  // A converted minimum may be rounded for display. Recover its exact mass
+  // once, then take exact increments. Never round a near miss into a match.
+  const byMass=new Map(available.map(g=>[ticks(g.total_lb),g]));
+  const match=exact(start)&&byMass.get(Math.round(low*scale));
+  const matches=match?[match]:available.filter(g=>shown(ticks(g.total_lb))===low);
+  check(matches.length<=1,'Several loads display as this minimum. Try the other unit.');
+  const unavailable=n=>n+' '+unit+' is unavailable. Change the range or edit My rack.';
+  check(matches.length,unavailable(low));
+  const first=ticks(matches[0].total_lb),increment=Math.round(step*scale);
+  check(low===high||exact(jump),unavailable((start+jump)/10000));
+  const targets=[];
+  for(let i=0;i<=(end-start)/jump;i++){
+    const group=byMass.get(first+i*increment);
+    check(group,unavailable((start+i*jump)/10000));
+    targets.push(group);
+  }
+
+  // Every possible purchase is also one of the rack's balanced setups.
+  // Check the most constrained targets first. A pair required by every
+  // recipe for any one target must occur in every qualifying purchase.
+  const required=zero(rack.sizes);
+  for(const {per_side} of targets){
+    for(let i=0;i<required.length;i++){
+      const fewest=per_side.reduce((m,v)=>Math.min(m,v[i]),Infinity);
+      required[i]=Math.max(required[i],fewest);
+    }
+  }
+  const hardest=targets.slice().sort((a,b)=>a.per_side.length-b.per_side.length);
+  const fits=(v,kit)=>v.every((n,i)=>n<=kit[i]);
+  const recipeFor=(g,kit)=>g.per_side.find(v=>fits(v,kit));
+  // Loads are already ordered by mass, then by count and heavier plates
+  // first. Keep the first solution at a given count for deterministic ties.
+  let best=null,pairs=Infinity;
+  for(const g of available){
+    if(g.total_lb<targets.at(-1).total_lb) continue;
+    for(const kit of g.per_side){
+      const n=sum(kit);
+      if(n>=pairs) break;
+      if(!fits(required,kit)||kit.reduce((p,x)=>p*(x+1),1)<targets.length) continue;
+      if(hardest.every(t=>recipeFor(t,kit))){
+        best=kit;
+        pairs=n;
+        break;
+      }
+    }
+  }
+  const counts=best.map(n=>2*n);
+  const steps=targets.map(g=>[g.total_lb,recipeFor(g,best)]);
+  return {counts,steps,plateCount:pairs*2,plateLb:dot(rack.sizes.map(ticks),counts)/massScale.lb};
+}
+
 function report(bar,rack,goals){
   const base={bar_lb:bar,sizes_lb:rack.sizes,counts:rack.counts};
   return goals?{...base,plans:purchases(bar,rack,goals).plans}:{...base,loads:loads(bar,rack)};
@@ -988,6 +1073,7 @@ const icons={
  warmup:'M3 20h6v-6h6V8h6M3 10l7-7M4 3h6v6',
  energy:'M13.5 2 4 14h7l-1 8 10-13h-7z',
  calc:'M2 12h20M6 4v16M3 7v10M18 4v16M21 7v10',
+ planner:'M5 5v14M19 5v14M2 12h20M9 9v6m6-6v6',
  buy:'M3 20h18M5 16v-4M10 16V8M15 16V4M20 16V9',
  plan:'M3 18l7-8 4 4 7-9M14 5h7v7',
  log:'M7 4H4v18h16V4h-3M9 2h6v4H9zM8 11h8m-8 5h6',
@@ -1019,7 +1105,7 @@ const exercises={
  trap:['Trap bar deadlift',60,150,240,5],front:['Front squat',45,95,155,5],
  hip:['Hip thrust',45,135,225,5],custom:['Custom lift',45,45,95,5]
 };
-const menus={calc:['Calculator','Plate calculator'],buy:['All Combos','All Combos'],db:['Dumbbells','Dumbbells'],warmup:['Warm-up','Warm-up'],energy:['Energy','Lift energy'],plan:['Training plan','Training plan'],log:['Workout log','Workout log']};
+const menus={calc:['Calculator','Plate calculator'],buy:['All Combos','All Combos'],planner:['Range Planner','Range Planner'],db:['Dumbbells','Dumbbells'],warmup:['Warm-up','Warm-up'],energy:['Energy','Lift energy'],plan:['Training plan','Training plan'],log:['Workout log','Workout log']};
 const dbMoves={curl:'Curl',bench:'Bench press',press:'Overhead press',row:'Row',squat:'Squat',deadlift:'Deadlift',hip:'Hip thrust',custom:'Custom lift'};
 const benchNote='The same weight lifted the same vertical distance takes the same work per rep. Bench angle can change which muscles work hardest.';
 function freshProfile(){
@@ -1525,7 +1611,7 @@ function calcPage(){
 }
 
 // Page only the visible list. Downloads, chart data and print use the complete results.
-const listDefaults={calc:12,art:6,range:25,guide:25,spin:60,plan:25,log:25};
+const listDefaults={planner:50,calc:12,art:6,range:25,guide:25,spin:60,plan:25,log:25};
 const listSizes={},listStarts={};
 let activeList=null;
 function pagedList(key,items,draw,selected=null){
@@ -1975,23 +2061,77 @@ function dumbbellPage(){
 
 
 function tabGuide(){
+  const kg=displayUnit()==='kg';
   const guides={
-    calc:['Choose an exercise and bar, then enter the total you want. My rack accepts lb and kg together.','See the bar diagram and every setup per side. The first uses the fewest plates.'],
-    buy:rangeView==='minimum'?
-      ['Keep the full range or enter one or more goals. My rack sets the available sizes and counts.',`Find the smallest rack that covers every ${stepText()} step and see how to load each weight.`]:
-      ['Set up My rack and choose a bar. Keep the full range or set an upper limit.','Browse every reachable total. Expand a weight to see all plate combinations per side.'],
-    db:isSpin()?
-      ['Pick a kit and edit the handle or plate counts to match yours.','Tap a weight for the plates on each end. Choose an exercise below for lift energy.']:
-      ['Choose a selector model and stage, or pick Spinlock for threaded handles.','See the selector settings, weight range and gaps. Tap a weight for the exact setup.'],
-    warmup:['Choose a working weight that fits your rack. Use the arrows to move through the example steps.','See each warm-up load and which plates to remove and add on each side, in order.'],
-    energy:['Choose a lift, load and rep count. Use your height or measure how far the weight rises.','Compare energy per rep, set or exercise with everyday examples. Session calories use body weight and time separately.'],
-    plan:['Enter start and goal weights, days and jump size. Choose how many Ready sessions earn a jump.','Get projected dates, plates per side and the smallest set to buy. Logging a workout updates the plan.'],
-    log:['Log a date, load, sets and reps. Choose Ready to advance, Repeat to restart the count or Skipped to move the date.','See your history, heaviest lift and next session. Open Energy to analyze a past workout.']
+    calc:{
+      use:'You know the total you want for one lift. Find the plates to put on each side.',
+      inputs:'Choose your exercise and bar. Check the counts in My rack, then enter the total including the bar.',
+      outputs:'The diagram shows both sides. Each loading option lists just one side, with the fewest plates first.',
+      example:kg?'For 60 kg with a 20 kg bar, add one 20 kg plate to each side.':'For 135 lb with a 45 lb bar, add one 45 lb plate to each side.'
+    },
+    buy:rangeView==='minimum'?{
+      use:'Find the smallest part of your current rack that covers every step from the empty bar to a goal.',
+      inputs:'Check your bar and My rack. Keep the full range or uncheck it to enter one or more goals.',
+      outputs:`Each goal gets a list counting both sides and a loading guide for every ${stepText()} step. A missing step ends the range.`,
+      example:kg?'With a 20 kg bar, one pair of 1.25 kg plates gives 22.5 kg. Swap in a pair of 2.5 kg plates for 25 kg.':'With a 45 lb bar, one pair of 2.5 lb plates gives 50 lb. Swap in a pair of 5 lb plates for 55 lb.'
+    }:{
+      use:'Browse everything you can lift with the plates you own, even if some weights are missing.',
+      inputs:'Choose the bar and check My rack. Keep the full range or uncheck it to set an upper limit.',
+      outputs:'Expand a weight to see every setup per side. Switch to Minimum set to cover every step with fewer plates.',
+      example:kg?'With a 20 kg bar and four 20 kg plates, the list shows just 20, 60 and 100 kg.':'With a 45 lb bar and four 45 lb plates, the list shows just 45, 135 and 225 lb.'
+    },
+    planner:{
+      use:'Find the fewest plates to buy for a custom range. My rack sets the available sizes and maximum counts.',
+      inputs:'Choose your bar. Enter the lowest and highest totals including the bar, then the step between them.',
+      outputs:'See quantities for both sides and a setup for every target. Save as Rack replaces your current inventory.',
+      example:kg?'From 20 to 30 kg in 2.5 kg steps, the planner checks 20, 22.5, 25, 27.5 and 30 kg.':'From 45 to 225 lb in 5 lb steps, the planner checks all 37 totals, including 50 and 220 lb.'
+    },
+    db:isSpin()?{
+      use:'Balance loose plates on a threaded dumbbell handle. These plates are separate from My rack.',
+      inputs:'Pick a kit. Enter the weight of one handle with collars and count its plates across both ends.',
+      outputs:'Pick a weight to see what goes on each end. Repeat the same setup on the second handle for a matching pair.',
+      example:kg?'A 2 kg handle with one 5 kg plate on each end weighs 12 kg.':'A 5 lb handle with one 10 lb plate on each end weighs 25 lb.'
+    }:{
+      use:'Find the pin or dial setting for an adjustable dumbbell. For loose plates, choose Spinlock.',
+      inputs:'Choose a model and expansion stage if shown. Select Per hand or Matching pair, then pick a weight.',
+      outputs:'See the setting for each handle. Gaps mark weights the model skips between settings.',
+      example:dbState.model==='powerblock'?'On PowerBlock, block 4 and one 2.5 lb adder give 47.5 lb per hand, or 95 lb for the pair.':
+        dbState.model==='nuobell32'?'On the 32 kg model, setting both handles to 10 kg gives a 20 kg pair.':'On the 80 lb model, setting both handles to 25 lb gives a 50 lb pair.'
+    },
+    warmup:{
+      use:'Get from an empty bar to your working weight without guessing which plates to change between sets.',
+      inputs:'Choose a bar and enter a final total you can load with My rack. Use the arrows to move through the steps.',
+      outputs:'Each step shows the new total and what to remove or add on each side. Plates that stay in place are left out of the changes.',
+      example:kg?'For a 100 kg target, the 60% step is 60 kg if available. On a 20 kg bar, that is 20 kg per side.':'For a 225 lb target, the 60% step is 135 lb on the default rack. That is one 45 lb plate per side.'
+    },
+    energy:{
+      use:'Compare how much work it takes to raise two weights, or see how extra reps change the total.',
+      inputs:'Enter the load, reps and sets. Measure how far the weight rises in one rep or use the height estimate.',
+      outputs:'Joules measure the work of raising the weight. Volume adds up the weight lifted across all reps. Session calories are a separate estimate.',
+      example:kg?'Three sets of eight at 50 kg give 24 reps and 1,200 kg of volume.':'Three sets of eight at 125 lb give 24 reps and 3,000 lb of volume.'
+    },
+    plan:{
+      use:'Turn a strength goal into a schedule for one exercise. Use Workout log to update it after each visit.',
+      inputs:'Set the start date, training days, sets, reps, starting weight, goal and increase. Choose how many Ready sessions earn an increase.',
+      outputs:'See the next session, projected dates and plates per side. Compare buying from scratch with adding to My rack.',
+      example:barUnit()==='kg'?'With a 2.5 kg increase after four Ready sessions at 50 kg, the next load is 52.5 kg.':'With a 5 lb increase after four Ready sessions at 125 lb, the next load is 130 lb.'
+    },
+    log:{
+      use:'Record what you actually did for an exercise so Training plan can adjust the next session.',
+      inputs:'Choose the date and result. For a completed workout, enter the total weight, sets and lowest rep count across sets.',
+      outputs:'See your history, heaviest lift and next session. Ready counts toward an increase, Repeat restarts the count and Skipped keeps it.',
+      example:'Planned five reps per set but finished five, five and four? Log three sets, enter four reps and choose Repeat.'
+    }
   };
   return guides[tab];
 }
 
-const routes={calc:'calculator',buy:'combos',db:'dumbbells',warmup:'warmup',energy:'energy',plan:'plan',log:'log'};
+function renderTabGuide(){
+  const {use,inputs,outputs,example}=tabGuide();
+  $('guideText').innerHTML=`<span><b>When to use it</b> ${use}</span><span><b>What to enter</b> ${inputs}</span><span><b>What you get</b> ${outputs}</span><span><b>Example</b> ${example}</span>`;
+}
+
+const routes={calc:'calculator',buy:'combos',planner:'range-planner',db:'dumbbells',warmup:'warmup',energy:'energy',plan:'plan',log:'log'};
 function readRoute(){
   const key=window.location?.hash.slice(1);
   if(key==='spinlock'||Object.hasOwn(spinModels,key)) return 'db';
@@ -2265,6 +2405,113 @@ function changeEnergy(input){
   drawEnergy();
 }
 
+
+// Keep the draft separate from the inventory. Only explicit rack actions
+// may change the plates used by the calculator, plans and other views.
+let rangeDraft=null,rangeResult=null,previousRack=null;
+function plannerPage(){
+  const unit=displayUnit(),context=[exercise(),barMark(),unit].join('/');
+  if(rangeDraft?.context!==context){
+    const low=amount(barLb()),step=stepSize();
+    rangeDraft={context,low,high:rounded(low+36*step),step,dirty:false};
+    listStarts.planner=0;
+  }
+  if(previousRack?.current!==data.spec) previousRack=null;
+  const {low,high,step,dirty}=rangeDraft;
+  rangeResult=null;
+  let warning='';
+  if(!dirty){
+    try{
+      const values=[low,high,step].map(x=>String(x).trim()===''?NaN:Number(x));
+      rangeResult=solveRange(barLb(),rack,...values,unit,groups);
+    }catch(err){warning=err.message}
+  }
+  const form=`<section class="card stack planner-form">
+    <h2>Choose your range</h2>
+    <form id="plannerForm" class="stack tight" novalidate>
+      <div class="grid thirds tight">
+        ${field('Minimum ('+unit+')','rangeMin',low,'required min="0"')}
+        ${field('Maximum ('+unit+')','rangeMax',high,'required min="0"')}
+        ${field('Increment ('+unit+')','rangeStep',step,'required min="0.0001"')}
+      </div>
+      <button type="submit" class="primary">Calculate minimum plates</button>
+      <div role="alert" class="error" id="plannerError">${escapeHtml(warning)}</div>
+    </form>
+    <div class="stack tight">
+      <div class="split wrap"><h3>Purchase limits</h3>${btn('rack',icon('rack')+' Edit rack','ghost')}</div>
+      <div class="small">Buy a complete set using the sizes and limits in My rack. Quantities include both sides.</div>
+      <div class="chips">${rack.plates.filter(p=>p.count).map(p=>
+        `<span class="plate" style="--c:${color(p.mass/massScale.lb)}">${p.size} ${p.unit} x ${p.count}</span>`).join('')||'No plates in My rack'}</div>
+      <div class="actions">${btn('resetPlannerRack','Reset to Default Rack','',data.spec===defaultSpec?'disabled':'')}
+        ${previousRack?btn('undoPlannerRack','Undo rack change','ghost'):''}</div>
+    </div>
+  </section>`;
+  const pending=dirty?'Calculate again to check the edited range.':'No purchase can be shown yet. Check the range and the available pairs.';
+  const empty=`<section class="card stack" id="plannerPending" ${rangeResult?'hidden':''}><h2>Recommended purchase</h2><div class="muted" id="plannerHint" role="status">${pending}</div></section>`;
+  if(!rangeResult) return `<div class="grid planner-grid">${form}${empty}</div>`;
+  const {counts,plateCount,plateLb,steps}=rangeResult;
+  const same=rack.counts.every((n,i)=>n===counts[i]);
+  const list=counts.map((n,i)=>n?`<li><span class="plate" style="--c:${color(rack.sizes[i])}">${rack.plates[i].size} ${rack.plates[i].unit}</span>
+      <span>${n/2} pair${n===2?'':'s'}</span><b>${n} plates</b></li>`:'').join('');
+  return `<div class="grid planner-grid">${form}${empty}
+    <section class="card stack tight" id="plannerKit" tabindex="-1">
+      <div class="split wrap"><h2>Recommended purchase</h2>${pill(icon('check')+fmt(steps.length)+' of '+fmt(steps.length)+' verified')}</div>
+      <div class="planner-tally"><strong>${plateCount} plates</strong><span>${weightText(plateLb)} without the bar</span></div>
+      ${list?'<ul class="shopping-list">'+list+'</ul>':note('Use the empty bar. No plates are needed.')}
+      <div class="small">Fewest plates first. Ties favor the lightest purchase.</div>
+      <div class="actions">${btn('savePlannerRack','Save as Rack','primary',same?'disabled':'')}
+        <span class="small">${same?'My rack already matches this set.':'Replaces My rack across all barbell tabs.'}</span></div>
+    </section></div>
+    <section class="card stack tight" id="plannerProof">
+      <div class="split wrap"><h2>Verified weights</h2>${exportsBar()}</div>
+      <div class="small">Every target from ${weightText(steps[0][0])} to ${weightText(steps.at(-1)[0])} uses just the recommended set. Load the same plates on each side of the ${barMark()} bar.</div>
+      ${pagedList('planner',steps,rows=>table(['Total','Plates per side'+(dualUnits()?'':' (lb)'),'Plates used'],
+        rows.map(([w,v])=>tr(weightText(w),chips(v),2*sum(v)))))}
+    </section>`;
+}
+function readPlanner(dirty){
+  Object.assign(rangeDraft,{low:$('rangeMin').value,high:$('rangeMax').value,step:$('rangeStep').value,dirty});
+  listStarts.planner=0;
+  if(!dirty){
+    render();
+    if(rangeResult){
+      $('plannerKit').focus({preventScroll:true});
+      $('plannerKit').scrollIntoView({block:'nearest'});
+    }
+    return;
+  }
+  // Invalidate the previous result without moving focus out of the input.
+  rangeResult=null;activeList=null;
+  $('plannerError').textContent='';
+  if($('plannerKit')) $('plannerKit').hidden=true;
+  if($('plannerProof')) $('plannerProof').hidden=true;
+  $('plannerPending').hidden=false;
+  $('plannerHint').textContent='Calculate again to check the edited range.';
+}
+function replaceRack(spec){
+  rack=inventory(spec);data.spec=spec;
+  const prev=target;resetLift();if(groups.some(g=>g.total_lb===prev)) target=prev;
+}
+function changePlannerRack(action){
+  let spec=defaultSpec;
+  if(action==='savePlannerRack'){
+    check(rangeResult,'Calculate the range before saving.');
+    spec=rack.plates.map((p,i)=>mark(p)+':'+rangeResult.counts[i]).join(',');
+  }
+  if(action==='undoPlannerRack') spec=previousRack.original;
+  previousRack=action==='undoPlannerRack'?null:{original:data.spec,current:spec};
+  replaceRack(spec);save();render();
+  toast(action==='savePlannerRack'?'Recommended plates saved to My rack.':action==='undoPlannerRack'?'Rack change undone.':'Default rack restored.');
+}
+function plannerJSON(){
+  const {low,high,step}=rangeDraft,{counts,plateCount,plateLb,steps}=rangeResult;
+  return {...rackJSON(),range:{min:+low,max:+high,increment:+step,unit:displayUnit(),counts,plate_count:plateCount,
+    plate_weight:totalValue(plateLb),steps:steps.map(([w,v])=>({total:totalValue(w),per_side:v}))}};
+}
+function plannerCSV(){
+  csv('range-planner',[['total_'+displayUnit(),'plates_loaded',dualUnits()?'per_side':'per_side_lb',...sizeHeaders()],
+    ...rangeResult.steps.map(([w,v])=>[totalValue(w),2*sum(v),recipe(v),...v])]);
+}
 
 function rangePage(){
   const bar=barLb(),max=groups.at(-1).total_lb;
@@ -2718,13 +2965,12 @@ function render(){
     ${btn('bar',icon('calc')+barMark()+' bar', '', 'title="Change bar weight"')}</div>`;
   const units=['plan','log'].includes(tab)?'':`<div class="totals-unit" role="group" aria-label="Display totals in"><span>Totals</span>${segment('display',[['lb','lb'],['kg','kg']],displayUnit())}</div>`;
   $('head').innerHTML=`<h1>${menus[tab][1]}</h1><div class="actions">${liftControls}${units}</div>`;
-  const [inputs,outputs]=tabGuide();
-  $('guideText').innerHTML=`<span><b>What to enter</b> ${inputs}</span><span><b>What you get</b> ${outputs}</span>`;
+  renderTabGuide();
   const route=tab==='db'&&isSpin()?(dbState.model==='dwp2'?'spinlock':dbState.model):routes[tab];
   if(window.history && window.location.hash!=='#'+route){
     try{window.history.replaceState(null,'','#'+route)}catch{}
   }
-  $('content').innerHTML=({calc:calcPage,buy:rangePage,db:dumbbellPage,warmup:warmupPage,energy:energyPage,plan:planPage,log:logPage})[tab]();
+  $('content').innerHTML=({calc:calcPage,buy:rangePage,planner:plannerPage,db:dumbbellPage,warmup:warmupPage,energy:energyPage,plan:planPage,log:logPage})[tab]();
   if(tab==='energy') return drawEnergy();
   if(tab==='calc'){
     resultRows();
@@ -2793,6 +3039,7 @@ function act(el){
       if(tab==='db') dumbbellCSV();
       else if(tab==='energy') workCSV();
       else if(tab==='warmup') warmupCSV();
+      else if(tab==='planner') plannerCSV();
       else if(tab==='calc') exportLoads();
       else if(rangeView==='all') exportLoads(rangeLoads());
       else exportPurchases();
@@ -2801,6 +3048,7 @@ function act(el){
       if(tab==='db') json('dumbbells',dumbbellData());
       else if(tab==='energy') json('work',energyData());
       else if(tab==='warmup') json('warmup',warmupJSON());
+      else if(tab==='planner') json('range-planner',plannerJSON());
       else if(tab==='buy'&&rangeView==='minimum') json('purchases',purchaseJSON());
       else json('loads',loadJSON(tab==='calc'?groups:rangeLoads()));
       break;
@@ -2822,9 +3070,9 @@ function act(el){
       rackRows([readRack(),s+$('newUnit').value+':2'].filter(Boolean).join(','));$('newSize').value='';break;
     }
     case 'paste':rackRows($('spec').value);break;
+    case 'savePlannerRack':case 'resetPlannerRack':case 'undoPlannerRack':changePlannerRack(name);break;
     case 'saveRack':{
-      const spec=readRack();rack=inventory(spec);data.spec=spec;
-      const prev=target;resetLift();if(groups.some(g=>g.total_lb===prev)) target=prev;
+      replaceRack(readRack());
       finish('Rack updated.');break;
     }
     case 'help':guide();break;
@@ -2862,6 +3110,7 @@ document.addEventListener('submit',e=>{
     switch(e.target.id){
       case 'energyProfile':saveProfile();break;
       case 'planForm':updatePlan();break;
+      case 'plannerForm':readPlanner(false);break;
       case 'goalForm':applyGoals();break;
       case 'recordForm':putRecord(e.target);break;
       case 'barForm':{
@@ -2885,6 +3134,7 @@ document.addEventListener('input',e=>{
   if(input.id==='heightUnit'||input.id==='bodyUnit') changeProfileUnit(input);
   if(input.id==='profileHeight'||input.id==='heightUnit') $('heightPreview').innerHTML=heightPreview(profileHeight(),motion());
   if(tab==='energy'&&Object.hasOwn(energyInputs,input.id)) changeEnergy(input);
+  if(['rangeMin','rangeMax','rangeStep'].includes(input.id)) readPlanner(true);
   if(input.id==='goals') $('goalError').textContent='';
   if(input.id==='filter'){filter=input.value;listStarts.calc=listStarts.art=0;resultRows()}
   if(input.id==='target'){
