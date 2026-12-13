@@ -26,7 +26,7 @@ Every new preset goes into **both implementations** and gets a **parity test**. 
 3. **Parity test.** In `test_parity.mjs`, add the preset to the existing spinlock or selector preset test, with the expected per-hand loads in its native unit. The test checks both the lb and kg output against the CLI.
 4. **Docs.** Add a row to the preset table in [docs/dumbbells.md](docs/dumbbells.md) and a source under *Component sources and variants*.
 
-Cite the manufacturer's weight chart or parts list for every number. If a value is inferred, such as a handle weight worked out from the kit total, say so in the README.
+Cite the manufacturer's weight chart or parts list for every number. If a value is inferred, such as a handle weight worked out from the kit total, say so in `docs/dumbbells.md`.
 
 ## Other changes
 
