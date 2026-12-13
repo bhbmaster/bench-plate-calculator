@@ -20,7 +20,8 @@ CHECK = r"""(headerOnly) => {
     (document.querySelector('dialog[open]') || document);
   // Wide tables intentionally scroll inside .scroller, never at page level.
   for (const el of scope.querySelectorAll(
-    'button, .brand, .tabs, .card, .seg, .plate, .pill, .weight-row summary, .page-list, #rows'
+    'button, .brand, .tabs, .card, .seg, .plate, .pill, .weight-row summary, .page-list, #rows, ' +
+    '.shop-group, #shopForm textarea, .shopping-list li, .planner-tally'
   )) {
     const box = el.getBoundingClientRect();
     if (!box.width || !box.height) continue;
@@ -78,6 +79,43 @@ def check_layout(browser, url):
     def press(action):
         page.locator(f'button[data-do="{action}"]').first.evaluate("button => button.click()")
 
+    def check_shopping():
+        page.fill("#rangeMax", "200")
+        press("shop:lb:15")
+        assert page.locator('[data-do="shop:lb:15"]').get_attribute("aria-pressed") == "false"
+        assert "32 of 32 verified" in page.inner_text("#plannerKit")
+        assert "15 lb" not in page.inner_text(".shopping-list")
+        press("resultsUnit:both")
+        check("Without 15 lb")
+        press("shop:kg:all")
+        page.locator("#shopManual summary").click()
+        check("Full shopping lists")
+        page.fill("#shopLb", "1,5,,10")
+        page.fill("#shopKg", "20")
+        page.locator("#shopForm button[type=submit]").click()
+        assert page.inner_text("#shopError")
+        assert not page.is_visible("#plannerKit")
+        page.fill("#shopLb", "1,5,10")
+        page.locator("#shopForm button[type=submit]").click()
+        assert "50 lb" in page.inner_text("#plannerError")
+        check("Missing intermediate target")
+        for field, value in (("Min", "133.1849"), ("Max", "153.1849"), ("Step", "10")):
+            page.fill("#range" + field, value)
+        page.locator("#plannerForm button[type=submit]").click()
+        assert "3 of 3 verified" in page.inner_text("#plannerKit")
+        assert "108.1849 lb / 49.0718 kg" in page.inner_text(".planner-tally")
+        assert page.locator(".shopping-list .plate").all_text_contents() == ["20 kg", "5 lb"]
+        check("Mixed plate results")
+        press("resultsUnit:kg")
+        assert "lb" not in page.inner_text(".planner-tally")
+        press("savePlannerRack")
+        check("Mixed rack saved")
+        press("undoPlannerRack")
+        for field, value in (("Min", "45"), ("Max", "225"), ("Step", "5")):
+            page.fill("#range" + field, value)
+        press("resetShop")
+        press("resultsUnit:lb")
+
     # Exercise the real breakpoints, including the desktop change to icon tabs.
     # Increase tracking to reproduce wide system fonts even on a narrow CI font.
     for tracking in ("normal", "0.07em"):
@@ -92,6 +130,8 @@ def check_layout(browser, url):
         for tab in tabs:
             press(tab)
             check(tab)
+            if tab == "tab:planner" and width in (320, 390, 1440):
+                check_shopping()
             if tab == "tab:buy":
                 press("rangeView:minimum")
                 check("Minimum set")
@@ -119,7 +159,7 @@ def check_layout(browser, url):
 
     if failures:
         raise AssertionError("\n".join(failures[:30]))
-    print(f"Passed: {browser.browser_type.name}, {len(tabs)} tabs, rack, metric and wide header labels.")
+    print(f"Passed: {browser.browser_type.name}, {len(tabs)} tabs, mixed shopping, rack, metric and wide header labels.")
 
 
 if __name__ == "__main__":

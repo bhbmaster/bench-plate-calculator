@@ -584,6 +584,28 @@ html[data-theme=dark] .db-chart .db-cell.sel{color:var(--on-active)}
  .planner-form .thirds{grid-template-columns:repeat(2,minmax(0,1fr))}
  .planner-form label:last-child{grid-column:1/-1}
 }
+.shop-controls{border-top:1px solid var(--line);padding-top:14px}
+.shop-controls .ghost{min-height:32px;font-size:13px}
+.shop-group .row{gap:3px}
+.shop-group .chips{gap:6px;margin-top:4px}
+.shop-size{padding:6px 10px;min-height:34px;min-width:42px;border-radius:9px;gap:4px;font-size:14px;font-weight:600}
+.shop-size .icon{width:14px;height:14px;stroke-width:2.7}
+.shop-size[aria-pressed=true]{background:var(--pale);border-color:var(--green);color:var(--green)}
+.shop-size[aria-pressed=true]:hover{border-color:var(--green);background:var(--pale);filter:brightness(.94)}
+.shop-size[aria-pressed=false] .icon{color:var(--sub);stroke-width:2}
+.shop-controls textarea{resize:vertical;overflow-wrap:anywhere;field-sizing:content;min-height:4.5em}
+.shop-controls summary{font-size:14px}
+.shop-controls a{justify-self:start}
+.planner-reset{border-top:1px solid var(--line);padding-top:15px}
+.shopping-list .plate{width:auto;max-width:100%}
+.shopping-list li{grid-template-columns:minmax(88px,100px) minmax(0,1fr) auto}
+.result-unit{display:block;white-space:nowrap}
+.result-unit+.result-unit{color:var(--sub);font-size:13px;font-weight:500}
+@media(max-width:425px){
+ .shopping-list li{grid-template-columns:88px minmax(0,1fr) auto;gap:7px}
+ .shop-size{font-size:13px;padding-inline:8px}
+ .shopping-list .plate{white-space:normal;text-align:center}
+}
 </style>
 </head>
 <body>
@@ -711,19 +733,62 @@ const rangeCatalog={
   kg:[50,25,20,15,10,5,2.5,2,1.5,1.25,1,.5,.25]
 };
 
-// Bit i is the ability to load i half-units above the bar. Each purchase
-// adds a physical pair. Search in increasing pair count and, within a kit,
-// nondecreasing size so we never visit a permutation of the same purchase.
-function rangePurchase(sizes,start,end,jump){
+function parseShop(text){
+  if(!String(text).trim()) return [];
+  const values=String(text).split(',').map(part=>{
+    const s=part.trim(),n=Number(s);
+    check(/^(?:\d+\.?\d*|\.\d+)$/.test(s)&&n>=.25&&n<=500&&Number.isInteger(n*4),
+      'Use comma-separated sizes from 0.25 to 500 in steps of 0.25. Enter numbers only.');
+    return n;
+  });
+  const sizes=[...new Set(values)].sort((a,b)=>b-a);
+  check(sizes.length<=24,'Choose up to 24 different sizes per unit.');
+  return sizes;
+}
+function checkedShop(shop){
+  const result={};
+  for(const u of ['lb','kg']){
+    const sizes=shop[u]??[];
+    check(Array.isArray(sizes)&&sizes.every(Number.isFinite),'Check the plate sizes.');
+    result[u]=parseShop(sizes.join(','));
+  }
+  return result;
+}
+const defaultShop=unit=>({lb:[],kg:[],[unit]:rangeCatalog[unit].slice()});
+
+// Unbounded coin change in half-units. One pair of size s adds 4*s
+// half-units. This rejects gaps before the minimum-purchase search.
+function rangeWays(sizes,limit){
+  const values=sizes.map(n=>4*n),dp=Array(limit+1).fill(Infinity);
+  dp[0]=0;
+  for(const v of values) for(let i=v;i<=limit;i++) dp[i]=Math.min(dp[i],dp[i-v]+1);
+  return dp;
+}
+
+// Search increasing pair counts. Within each kit buy smaller plates first
+// so we never visit a permutation of the same purchase.
+function rangePurchase(sizes,targets,dp){
+  const end=Math.max(...targets);
+  if(!end) return zero(sizes);
   const values=sizes.map(s=>s*4);
   const first=values.findIndex(x=>x<=end);
-  if(end===0) return zero(sizes);
   let required=0n;
-  for(let n=start;n<=end;n+=jump) required|=1n<<BigInt(n);
+  for(const n of targets) required|=1n<<BigInt(n);
   const max=values[first],cur=zero(sizes);
-  // When all remaining pairs are multiples of g, the pairs already
-  // bought must supply every needed remainder modulo g. Fold the bits in
-  // halves so we can check that condition without scanning every target.
+  // If an optimal recipe for the heaviest load covers the other loads,
+  // its pair count, total mass and largest-first tie break are optimal.
+  const direct=zero(sizes);
+  let remaining=end,covered=1n;
+  while(remaining){
+    const i=values.findIndex(v=>v<=remaining&&dp[remaining-v]+1===dp[remaining]);
+    direct[i]+=2;
+    covered|=covered<<BigInt(values[i]);
+    remaining-=values[i];
+  }
+  if((covered&required)===required) return direct;
+
+  // Once the remaining pairs are multiples of g, the smaller pairs must
+  // already cover every required remainder modulo g.
   function residues(bits,limit,g){
     for(let shift=g;shift<=limit;shift*=2) bits|=bits>>BigInt(shift);
     return bits&((1n<<BigInt(g))-1n);
@@ -731,10 +796,12 @@ function rangePurchase(sizes,start,end,jump){
   const gcd=(a,b)=>b?gcd(b,a%b):a;
   const divisors=values.map((_,i)=>i<first?1:values.slice(first,i+1).reduce(gcd));
   const neededResidues=divisors.map(g=>residues(required,end,g));
-  const minimum=Math.max(Math.ceil(end/max),Math.ceil(Math.log2((end-start)/jump+1)));
-  for(let budget=minimum;;budget++){
+  const minimum=Math.max(Math.ceil(Math.log2(targets.length)),...targets.map(t=>dp[t]));
+  let nodes=0;
+  for(let budget=minimum;budget<=500;budget++){
     let winner=null,lightest=Infinity;
     function walk(last,left,weight,bits){
+      check(++nodes<=1000000,'This search is too large. Try fewer sizes or a shorter range.');
       const missing=required&~bits;
       if(!missing){
         if(weight<lightest || (weight===lightest&&compare(cur,winner)<0)){
@@ -743,14 +810,12 @@ function rangePurchase(sizes,start,end,jump){
         return;
       }
       if(!left||weight+left*max<end||weight+left*values[last]>lightest) return;
-      // A pair heavier than the first gap cannot fill that gap, nor can
-      // any larger pair we could still buy. Reject that whole branch.
       const gap=(missing&-missing).toString(2).length-1;
       const needed=end-weight-(left-1)*max;
       for(let i=last;i>=first;i--){
         const v=values[i];
         if(v<needed) continue;
-        if(v>gap || weight+v*left>lightest) break;
+        if(v>gap||weight+v*left>lightest) break;
         const g=divisors[i];
         if(g>divisors[last]&&g!==divisors[i+1]&&(residues(bits,weight,g)&neededResidues[i])!==neededResidues[i]) break;
         cur[i]+=2;
@@ -761,35 +826,73 @@ function rangePurchase(sizes,start,end,jump){
     walk(values.length-1,budget,0,1n);
     if(winner) return winner;
   }
+  throw Error('Try larger plate sizes or a smaller range. Search limit reached.');
 }
 
-function solveRange(bar,low,high,step,unit='lb'){
-  const scale=massScale[unit],catalog=rangeCatalog[unit];
+// Resolve displayed targets to physical masses. A native pair shifts a
+// displayed total by a multiple of 0.5. Index foreign loads by the part
+// left over after removing those half-unit steps, using the exact bar.
+function solveRange(bar,low,high,step,unit='lb',shop=null){
+  const scale=massScale[unit],other=unit==='lb'?'kg':'lb',base=ticks(bar);
   const inputs=[low,high,step];
-  check(catalog&&inputs.every(n=>Number.isFinite(n)&&Number.isSafeInteger(Math.round(n*10000))&&+n.toFixed(4)===n),
+  check(scale&&inputs.every(n=>Number.isFinite(n)&&Number.isSafeInteger(Math.round(n*10000))&&+n.toFixed(4)===n),
     'Enter a minimum, maximum and increment with up to four decimal places.');
-  const base=+(ticks(bar)/scale).toFixed(4);
-  check(low>=base,'Start at or above the empty bar ('+base+' '+unit+').');
+  const shown=mass=>Math.round(mass*10000/scale);
+  check(low>=shown(base)/10000,'Start at or above the empty bar ('+shown(base)/10000+' '+unit+').');
   check(high>=low,'The maximum must be at least the minimum.');
   check(high<=2000,'Use a maximum of 2,000 '+unit+' or less.');
   check(step>0,'Enter an increment greater than zero.');
-  // Validate entered decimals as integers. Only the displayed bar is
-  // rounded. Load totals retain its original mass, even across units.
   const [start,end,jump]=inputs.map(n=>Math.round(n*10000));
-  const offset=start-Math.round(base*10000);
   check((end-start)%jump===0,'Choose an increment that lands exactly on the maximum.');
-  check(offset%5000===0,'The minimum must be the bar weight plus a multiple of 0.5 '+unit+'. The smallest pair adds 0.5 '+unit+'.');
-  check(start===end||jump%5000===0,'Use an increment that is a multiple of 0.5 '+unit+'. Each 0.25 '+unit+' plate needs a matching plate.');
-  const lo=offset/5000,hi=lo+(end-start)/5000,stride=start===end?1:jump/5000;
-  const all=rangePurchase(catalog,lo,hi,stride);
-  const sizes=catalog.filter((s,i)=>all[i]),counts=all.filter(Boolean);
-  const best=bestLoads(0,{sizes,counts},hi/2),steps=[];
-  for(let i=lo;i<=hi;i+=stride){
-    const v=best.get(i/2);
-    check(v&&2*dot(sizes,v)===i/2&&v.every((x,j)=>2*x<=counts[j]),'Could not verify every target.');
-    steps.push([(ticks(bar)+i*scale/2)/massScale.lb,v]);
+  check((end-start)/jump<=4000,'Choose a range with up to 4,001 targets.');
+  const catalog=shop?checkedShop(shop):defaultShop(unit);
+  check(catalog.lb.length||catalog.kg.length||end===shown(base),'Select at least one plate size to buy.');
+  const ways={},foreign=new Map(),targets=[];
+  for(const u of [unit,other]){
+    const limit=Math.max(0,Math.ceil((high*scale-base)/(massScale[u]/2)));
+    ways[u]=rangeWays(catalog[u],limit);
   }
-  return {sizes,counts,steps,plateCount:sum(counts),plateLb:asLb(dot(sizes,counts),unit)};
+  for(let j=0;j<ways[other].length;j++) if(Number.isFinite(ways[other][j])){
+    const origin=shown(base+j*massScale[other]/2),key=origin%5000;
+    if(!foreign.has(key)) foreign.set(key,[]);
+    foreign.get(key).push([origin,j]);
+  }
+  for(let target=start;target<=end;target+=jump){
+    let match=null;
+    for(const [origin,j] of foreign.get(target%5000)||[]){
+      const n=(target-origin)/5000;
+      if(!Number.isFinite(ways[unit][n])) continue;
+      check(!match,'More than one mixed load rounds to '+target/10000+' '+unit+'. Narrow the size selection.');
+      match={[unit]:n,[other]:j};
+      if(j===0) break; // An exact target-unit load takes precedence over a rounded alias.
+    }
+    check(match,target/10000+' '+unit+' cannot be made with the selected pairs. Choose other sizes or change the range.');
+    targets.push(match);
+  }
+
+  // With a unique lb/kg split at every target, the two inventories can
+  // be minimized independently. Combine them in physical mass order.
+  const plates=[],recipes={};
+  for(const u of [unit,other]){
+    const amounts=[...new Set(targets.map(t=>t[u]))];
+    const all=rangePurchase(catalog[u],amounts,ways[u]);
+    const sizes=catalog[u].filter((s,i)=>all[i]),counts=all.filter(Boolean);
+    sizes.forEach((s,i)=>plates.push({unit:u,size:s,mass:s*massScale[u],count:counts[i],i}));
+    recipes[u]=sizes.length===1
+      ?new Map(amounts.map(n=>[n/2,[n/(4*sizes[0])]]))
+      :bestLoads(0,{sizes,counts},Math.max(...amounts)/2);
+  }
+  plates.sort((a,b)=>b.mass-a.mass);
+  const sizes=plates.map(p=>p.size),units=plates.map(p=>p.unit);
+  const masses=plates.map(p=>p.mass),counts=plates.map(p=>p.count);
+  const steps=targets.map((target,i)=>{
+    const v=plates.map(p=>recipes[p.unit].get(target[p.unit]/2)[p.i]);
+    const total=base+2*dot(masses,v);
+    check(shown(total)===start+i*jump&&v.every((x,j)=>Number.isInteger(x)&&2*x<=counts[j]),
+      'Could not verify every target.');
+    return [total/massScale.lb,v];
+  });
+  return {sizes,units,counts,steps,plateCount:sum(counts),plateLb:dot(masses,counts)/massScale.lb};
 }
 
 function report(bar,rack,goals){
@@ -2091,9 +2194,9 @@ function tabGuide(){
     },
     planner:{
       use:'Design a new rack from scratch. The plates you already own do not affect the shopping list.',
-      inputs:'Check the empty bar. Choose lb or kg for the new plates, then enter the first total, last total and increment.',
-      outputs:'Get the fewest plates to buy for both sides together and a way to load every target. Save as Rack replaces your inventory.',
-      example:kg?'A 20 kg bar and one pair each of 1.25 and 2.5 kg plates cover 20, 22.5, 25 and 27.5 kg.':'With a 45 lb bar, 12 plates cover every 5 lb step from 45 to 225 lb. For 195 lb, put a 45, a 25 and a 5 on each side.'
+      inputs:'Choose the bar and target unit. Enter the range and increment, then select the plate sizes you can buy in lb, kg or both.',
+      outputs:'See the fewest plates for every target. Switch results between lb, kg and both. Save as Rack replaces your inventory.',
+      example:kg?'A 20 kg bar and one pair each of 1.25 and 2.5 kg plates cover 20, 22.5, 25 and 27.5 kg.':'For 45 to 200 lb in 5 lb steps, turn off 15 lb plates to see a shopping list that uses other sizes.'
     },
     db:isSpin()?{
       use:'Balance loose plates on a threaded dumbbell handle. These plates are separate from My rack.',
@@ -2417,7 +2520,110 @@ function changeEnergy(input){
 
 // Keep the draft separate from the inventory. Only explicit rack actions
 // may change the plates used by the calculator, plans and other views.
-let rangeDraft=null,rangeResult=null,previousRack=null;
+// Shopping choices are preferences, never the user's installed rack.
+// Each target unit starts with its own standard catalog.
+let rangeDraft=null,rangeResult=null,previousRack=null,rangeMemo=null;
+const shopPrefs={},shopKey=u=>'platewise-shop-v1-'+u;
+function shopSettings(){
+  const u=displayUnit();
+  if(!shopPrefs[u]){
+    let sizes=defaultShop(u),custom={lb:[],kg:[]},results=u;
+    try{
+      const saved=JSON.parse(localStorage.getItem(shopKey(u))||'null');
+      if(saved){
+        sizes=checkedShop(saved.sizes);
+        if(saved.custom) custom=checkedShop(saved.custom);
+        if(['lb','kg','both'].includes(saved.results)) results=saved.results;
+      }
+    }catch{} // A damaged preference should never prevent loading the calculator.
+    shopPrefs[u]={sizes,custom,results};
+  }
+  return shopPrefs[u];
+}
+const shopSelection=()=>shopSettings().sizes;
+const resultsUnit=()=>shopSettings().results;
+const resultUnits=()=>resultsUnit()==='both'?['lb','kg']:[resultsUnit()];
+const resultValue=(lb,u)=>ticks(lb)/massScale[u];
+const resultText=lb=>resultUnits().map(u=>rounded(resultValue(lb,u))+' '+u).join(' / ');
+function rememberShop(){
+  try{localStorage.setItem(shopKey(displayUnit()),JSON.stringify(shopSettings()))}
+  catch{toast('Plate choices will last for this visit.')}
+}
+function setShop(choices,focus,replaceOptions=false){
+  const settings=shopSettings(),sizes=checkedShop(choices);
+  settings.sizes=sizes;
+  if(replaceOptions){
+    for(const unit of ['lb','kg']) settings.custom[unit]=sizes[unit].filter(n=>!rangeCatalog[unit].includes(n));
+  }
+  rememberShop();
+  rangeDraft.manual=null;rangeDraft.dirty=false;listStarts.planner=0;
+  render();
+  if(focus) document.querySelector('button[data-do="'+focus+'"]')?.focus?.({preventScroll:true});
+}
+function manualShop(){
+  return {lb:parseShop($('shopLb').value),kg:parseShop($('shopKg').value)};
+}
+function shopError(err){
+  rangeDraft.dirty=true;
+  $('shopManual').open=true;
+  $('shopError').textContent=err.message;
+  $('shopError').scrollIntoView?.({block:'nearest'});
+}
+function applyShop(){
+  try{
+    setShop(manualShop(),null,true);
+  }catch(err){
+    shopError(err);
+  }
+}
+function shopOptions(u){
+  return [...new Set([...rangeCatalog[u],...shopSettings().custom[u],...shopSelection()[u]])].sort((a,b)=>b-a);
+}
+function toggleShop(u,value){
+  try{
+    const edited=!!rangeDraft.manual,choices=edited?manualShop():shopSelection(),list=choices[u],n=Number(value);
+    const next=value==='clear'?[]:value==='all'?[...list,...shopOptions(u)]:
+      list.includes(n)?list.filter(x=>x!==n):[...list,n];
+    setShop({...choices,[u]:next},'shop:'+u+':'+value,edited);
+  }catch(err){shopError(err)}
+}
+function shopGroup(u){
+  const list=shopSelection()[u],options=shopOptions(u),title=u==='lb'?'Pounds':'Kilograms';
+  return `<div class="shop-group" role="group" aria-label="${title} available to buy">
+    <div class="split">
+      <b>${title} (${u})</b>
+      <div class="row">${btn('shop:'+u+':all','All','ghost',`aria-label="Select all ${u} sizes"`)}
+        ${btn('shop:'+u+':clear','Clear','ghost',`aria-label="Clear ${u} sizes"`)}</div>
+    </div>
+    <div class="chips">${options.map(size=>{
+      const on=list.includes(size);
+      return btn('shop:'+u+':'+size,icon(on?'check':'plus')+size,'shop-size',
+        `aria-pressed="${on}" aria-label="${size} ${u}"`);
+    }).join('')}</div>
+  </div>`;
+}
+function shopControls(){
+  const choices=shopSelection(),manual=rangeDraft.manual;
+  const unit=displayUnit(),other=unit==='lb'?'kg':'lb',example=choices[other][0];
+  const sampleTotal=example&&rounded(resultValue(barLb()+2*asLb(example,other),unit));
+  return `<div class="stack tight shop-controls">
+    <div class="split wrap"><h3>Shop for these sizes</h3>${btn('resetShop','Reset sizes','ghost')}</div>
+    <div class="small">Tap a size to include or exclude it. Only checked sizes can be bought. You can mix lb and kg.</div>
+    ${shopGroup('lb')}${shopGroup('kg')}
+    ${example?`<div class="small">Targets must match to four decimal places. For example, the ${barMark()} bar with one ${example} ${other} plate on each side totals ${sampleTotal} ${unit}.</div>`:''}
+    <details id="shopManual" ${manual?'open':''}>
+      <summary>Enter sizes manually</summary>
+      <form id="shopForm" class="stack tight">
+        <div class="small">Separate sizes with commas. Leave a unit blank to skip it. Use up to 24 sizes per unit, from 0.25 to 500 in steps of 0.25.</div>
+        <label>Pounds (lb)<textarea id="shopLb" rows="2" placeholder="1, 5, 10" autocomplete="off">${escapeHtml(manual?.lb??choices.lb.join(', '))}</textarea></label>
+        <label>Kilograms (kg)<textarea id="shopKg" rows="2" placeholder="20" autocomplete="off">${escapeHtml(manual?.kg??choices.kg.join(', '))}</textarea></label>
+        <div class="error" id="shopError" role="alert"></div>
+        <button type="submit" class="primary">Apply lists</button>
+      </form>
+    </details>
+    <a class="small" href="https://github.com/bhbmaster/bench-plate-calculator/blob/main/docs/app.md#plate-catalog" target="_blank" rel="noopener noreferrer">Plate catalog and sources</a>
+  </div>`;
+}
 function plannerPage(){
   const unit=displayUnit(),context=[exercise(),barMark(),unit].join('/');
   if(rangeDraft?.context!==context){
@@ -2432,7 +2638,9 @@ function plannerPage(){
   if(!dirty){
     try{
       const values=[low,high,step].map(x=>String(x).trim()===''?NaN:Number(x));
-      rangeResult=solveRange(barLb(),...values,unit);
+      const selected=shopSelection(),key=JSON.stringify([context,low,high,step,selected]);
+      if(rangeMemo?.key!==key) rangeMemo={key,result:solveRange(barLb(),...values,unit,selected)};
+      rangeResult=rangeMemo.result;
     }catch(err){warning=err.message}
   }
   const form=`<section class="card stack planner-form">
@@ -2446,44 +2654,48 @@ function plannerPage(){
       <button type="submit" class="primary">Calculate minimum plates</button>
       <div role="alert" class="error" id="plannerError">${escapeHtml(warning)}</div>
     </form>
-    <div class="stack tight">
-      <h3>Plate sizes (${unit})</h3>
-      <div class="small">The planner can buy any number of matching pairs in these sizes. The smallest pair adds 0.5 ${unit}.</div>
-      <div class="chips">${rangeCatalog[unit].map(n=>pill(n,'neutral')).join('')}</div>
-      <div class="small"><a href="https://github.com/bhbmaster/bench-plate-calculator/blob/main/docs/app.md#plate-catalog" target="_blank" rel="noopener noreferrer">Plate catalog and sources</a></div>
-      <div class="actions">${btn('resetPlannerRack','Reset to Default Rack','',data.spec===defaultSpec?'disabled':'')}
-        ${previousRack?btn('undoPlannerRack','Undo rack change','ghost'):''}</div>
-    </div>
+    ${shopControls()}
   </section>`;
-  const pending=dirty?'Calculate again to check the edited range.':'Check the range and increment to see the shopping list.';
-  const empty=`<section class="card stack" id="plannerPending" ${rangeResult?'hidden':''}><h2>Recommended purchase</h2><div class="muted" id="plannerHint" role="status">${pending}</div></section>`;
+  const reset=`<div class="actions planner-reset">${btn('resetPlannerRack','Reset to Default Rack','',data.spec===defaultSpec?'disabled':'')}
+    ${previousRack?btn('undoPlannerRack','Undo rack change','ghost'):''}</div>`;
+  const pending=dirty?'Calculate again to check the edited range.':'Try another size or increment. A pair adds twice the weight printed on one plate.';
+  const empty=`<section class="card stack" id="plannerPending" ${rangeResult?'hidden':''}><h2>Recommended purchase</h2>
+    <div class="muted" id="plannerHint" role="status">${pending}</div>${rangeResult?'':reset}</section>`;
   if(!rangeResult) return `<div class="grid planner-grid">${form}${empty}</div>`;
-  const {sizes,counts,plateCount,plateLb,steps}=rangeResult;
-  const saved=rack.plates.filter(p=>p.count);
-  const same=saved.length===sizes.length&&saved.every((p,i)=>p.unit===unit&&p.size===sizes[i]&&p.count===counts[i]);
-  const list=counts.map((n,i)=>`<li><span class="plate" style="--c:${color(asLb(sizes[i],unit))}">${sizes[i]} ${unit}</span>
+  const {sizes,units,counts,plateCount,plateLb,steps}=rangeResult;
+  const saved=rack.plates.filter(p=>p.count),masses=sizes.map((s,i)=>asLb(s,units[i]));
+  const same=saved.length===sizes.length&&saved.every((p,i)=>p.unit===units[i]&&p.size===sizes[i]&&p.count===counts[i]);
+  const tooLarge=counts.some(n=>n>100)||sizes.length>14||count(counts)>50000||plateLb>10000;
+  const list=counts.map((n,i)=>`<li><span class="plate" style="--c:${color(masses[i])}">${sizes[i]} ${units[i]}</span>
       <span>${n/2} pair${n===2?'':'s'}</span><b>${n} plates</b></li>`).join('');
+  const both=resultsUnit()==='both';
+  const totalCell=w=>resultUnits().map(u=>`<span class="result-unit">${rounded(resultValue(w,u))} ${u}</span>`).join('');
   return `<div class="grid planner-grid">${form}${empty}
-    <section class="card stack tight" id="plannerKit" tabindex="-1">
+    <section class="card stack" id="plannerKit" tabindex="-1">
       <div class="split wrap"><h2>Recommended purchase</h2>${pill(icon('check')+fmt(steps.length)+' of '+fmt(steps.length)+' verified')}</div>
-      <div class="planner-tally"><strong>${plateCount} plates</strong><span>${weightText(plateLb)} without the bar</span></div>
+      <div class="row wrap" role="group" aria-label="Results in">
+        <b>Results in</b>${segment('resultsUnit',[['lb','lb'],['kg','kg'],['both','Both']],resultsUnit())}
+      </div>
+      <div class="planner-tally"><strong>${plateCount} plates</strong><span>${resultText(plateLb)} without the bar</span></div>
       ${list?'<ul class="shopping-list">'+list+'</ul>':note('Use the empty bar. No plates are needed.')}
-      <div class="small">Fewest plates first. Ties favor the lightest purchase.</div>
-      <div class="actions">${btn('savePlannerRack','Save as Rack','primary',same?'disabled':'')}
-        <span class="small">${same?'My rack already matches this set.':'Replaces My rack across all barbell tabs.'}</span></div>
+      <div class="small">Quantities cover both sides. Sizes keep the units printed on the plates. Ties favor the lightest purchase.</div>
+      <div class="actions">${btn('savePlannerRack','Save as Rack','primary',same||tooLarge?'disabled':'')}
+        <span class="small">${tooLarge?'This purchase exceeds the limits of My rack. You can still export the verified weights.':same?'My rack already matches this set.':'Replaces My rack across all barbell tabs.'}</span></div>
+      ${reset}
     </section></div>
     <section class="card stack tight" id="plannerProof">
       <div class="split wrap"><h2>Verified weights</h2>${exportsBar()}</div>
-      <div class="small">Every target from ${weightText(steps[0][0])} to ${weightText(steps.at(-1)[0])} uses just the recommended set. Load the same plates on each side of the ${barMark()} bar.</div>
-      ${pagedList('planner',steps,rows=>table(['Total','Plates per side ('+unit+')','Plates used'],
-        rows.map(([w,v])=>tr(weightText(w),chips(v,sizes.map(n=>asLb(n,unit)),(_,i)=>sizes[i]),2*sum(v)))))}
+      <div class="small">Every target from ${resultText(steps[0][0])} to ${resultText(steps.at(-1)[0])} uses just the recommended set. Load the same plates on each side of the ${barMark()} bar.</div>
+      ${pagedList('planner',steps,rows=>table([both?'Total (lb / kg)':'Total','Plates per side','Plates used'],
+        rows.map(([w,v])=>tr(totalCell(w),chips(v,masses,(_,i)=>sizes[i]+units[i]),2*sum(v)))))}
     </section>`;
 }
 function readPlanner(dirty){
   Object.assign(rangeDraft,{low:$('rangeMin').value,high:$('rangeMax').value,step:$('rangeStep').value,dirty});
   listStarts.planner=0;
   if(!dirty){
-    render();
+    if(rangeDraft.manual) applyShop();
+    else render();
     if(rangeResult){
       $('plannerKit').focus({preventScroll:true});
       $('plannerKit').scrollIntoView({block:'nearest'});
@@ -2496,7 +2708,7 @@ function readPlanner(dirty){
   if($('plannerKit')) $('plannerKit').hidden=true;
   if($('plannerProof')) $('plannerProof').hidden=true;
   $('plannerPending').hidden=false;
-  $('plannerHint').textContent='Calculate again to check the edited range.';
+  $('plannerHint').textContent=rangeDraft.manual?'Apply your lists to update the purchase.':'Calculate again to check the edited range.';
 }
 function replaceRack(spec){
   rack=inventory(spec);data.spec=spec;
@@ -2506,27 +2718,34 @@ function changePlannerRack(action){
   let spec=defaultSpec;
   if(action==='savePlannerRack'){
     check(rangeResult,'Calculate the range before saving.');
-    const {sizes,counts}=rangeResult,unit=displayUnit();
-    // My rack stores at least one row, even for a bare-bar-only purchase.
-    spec=sizes.map((size,i)=>size+unit+':'+counts[i]).join(',')||(unit==='kg'?'20kg:0':'45lb:0');
+    const {sizes,counts,units}=rangeResult;
+    // A bare bar still needs a zero-count row in the shared inventory.
+    spec=sizes.map((size,i)=>size+units[i]+':'+counts[i]).join(',')||(displayUnit()==='kg'?'20kg:0':'45lb:0');
+    inventory(spec); // Validate the shared rack before changing undo state.
   }
   if(action==='undoPlannerRack') spec=previousRack.original;
   previousRack=action==='undoPlannerRack'?null:{original:data.spec,current:spec};
   replaceRack(spec);save();render();
   toast(action==='savePlannerRack'?'Recommended plates saved to My rack.':action==='undoPlannerRack'?'Rack change undone.':'Default rack restored.');
 }
+function plannerTagged(){
+  return displayUnit()==='kg'||barUnit()==='kg'||rangeResult.units.includes('kg');
+}
 function plannerJSON(){
-  const {low,high,step}=rangeDraft,{sizes,counts,plateCount,plateLb,steps}=rangeResult,unit=displayUnit();
-  const kit=unit==='kg'||barUnit()==='kg'?
-    {unit,bar:plan().bar+barUnit(),sizes:sizes.map(n=>n+unit),counts}:{bar_lb:plan().bar,sizes_lb:sizes,counts};
+  const {low,high,step}=rangeDraft,{sizes,units,counts,plateCount,plateLb,steps}=rangeResult,unit=displayUnit();
+  const kit=plannerTagged()?
+    {unit,bar:plan().bar+barUnit(),sizes:sizes.map((n,i)=>n+units[i]),counts}:{bar_lb:plan().bar,sizes_lb:sizes,counts};
+  const extra=unit!==resultsUnit();
   return {...kit,range:{min:+low,max:+high,increment:+step,unit,counts,plate_count:plateCount,
-    plate_weight:totalValue(plateLb),steps:steps.map(([w,v])=>({total:totalValue(w),per_side:v}))}};
+    plate_weight:totalValue(plateLb),
+    ...(extra?{results_unit:resultsUnit(),plate_weight_lb:plateLb,plate_weight_kg:resultValue(plateLb,'kg')}:{}),
+    steps:steps.map(([w,v])=>({total:totalValue(w),per_side:v,...(extra?{total_lb:w,total_kg:resultValue(w,'kg')}:{} )}))}};
 }
 function plannerCSV(){
-  const {sizes,steps}=rangeResult,unit=displayUnit(),tagged=unit==='kg'||barUnit()==='kg';
-  const labels=sizes.map(n=>n+(tagged?unit:''));
-  csv('range-planner',[['total_'+unit,'plates_loaded',tagged?'per_side':'per_side_lb',...sizes.map(n=>n+'_'+unit+'_count_per_side')],
-    ...steps.map(([w,v])=>[totalValue(w),2*sum(v),recipe(v,labels,String),...v])]);
+  const {sizes,units,steps}=rangeResult,tagged=plannerTagged(),output=resultUnits();
+  const labels=sizes.map((n,i)=>n+(tagged?units[i]:''));
+  csv('range-planner',[[...output.map(u=>'total_'+u),'plates_loaded',tagged?'per_side':'per_side_lb',...sizes.map((n,i)=>n+'_'+units[i]+'_count_per_side')],
+    ...steps.map(([w,v])=>[...output.map(u=>resultValue(w,u)),2*sum(v),recipe(v,labels,String),...v])]);
 }
 
 function rangePage(){
@@ -2979,7 +3198,7 @@ function render(){
 
   const liftControls=tab==='db'?'':`<div class="lift-select"><select id="exercise" aria-label="Exercise">${options(Object.entries(exercises).map(([k,v])=>[k,k==='custom'?escapeHtml(data.custom):v[0]]),exercise())}</select>
     ${btn('bar',icon('calc')+barMark()+' bar', '', 'title="Change bar weight"')}</div>`;
-  const units=['plan','log'].includes(tab)?'':`<div class="totals-unit" role="group" aria-label="Display totals in"><span>Totals</span>${segment('display',[['lb','lb'],['kg','kg']],displayUnit())}</div>`;
+  const units=['plan','log'].includes(tab)?'':`<div class="totals-unit" role="group" aria-label="${tab==='planner'?'Target unit':'Display totals in'}"><span>${tab==='planner'?'Targets':'Totals'}</span>${segment('display',[['lb','lb'],['kg','kg']],displayUnit())}</div>`;
   $('head').innerHTML=`<h1>${menus[tab][1]}</h1><div class="actions">${liftControls}${units}</div>`;
   renderTabGuide();
   const route=tab==='db'&&isSpin()?(dbState.model==='dwp2'?'spinlock':dbState.model):routes[tab];
@@ -3024,6 +3243,11 @@ function act(el){
       const report=energyData();
       json('work-equivalents',{...report,equivalents:workEquivalents(report.work)});break;
     }
+    case 'shop':toggleShop(arg,second);break;
+    case 'resetShop':setShop(defaultShop(displayUnit()),'resetShop',true);break;
+    case 'resultsUnit':
+      shopSettings().results=arg;rememberShop();render();
+      document.querySelector('button[data-do="resultsUnit:'+arg+'"]')?.focus?.({preventScroll:true});break;
     case 'display':setDisplay(arg);break;
     case 'spinApply':case 'spinReset':spinUpdate(name==='spinReset');break;
     case 'dbModel':case 'dbStage':case 'dbView':case 'dbPick':case 'dbStep':changeDumbbell(name,arg);break;
@@ -3126,6 +3350,7 @@ document.addEventListener('submit',e=>{
     switch(e.target.id){
       case 'energyProfile':saveProfile();break;
       case 'planForm':updatePlan();break;
+      case 'shopForm':applyShop();break;
       case 'plannerForm':readPlanner(false);break;
       case 'goalForm':applyGoals();break;
       case 'recordForm':putRecord(e.target);break;
@@ -3150,6 +3375,10 @@ document.addEventListener('input',e=>{
   if(input.id==='heightUnit'||input.id==='bodyUnit') changeProfileUnit(input);
   if(input.id==='profileHeight'||input.id==='heightUnit') $('heightPreview').innerHTML=heightPreview(profileHeight(),motion());
   if(tab==='energy'&&Object.hasOwn(energyInputs,input.id)) changeEnergy(input);
+  if(input.id==='shopLb'||input.id==='shopKg'){
+    rangeDraft.manual={lb:$('shopLb').value,kg:$('shopKg').value};
+    $('shopError').textContent='';readPlanner(true);
+  }
   if(['rangeMin','rangeMax','rangeStep'].includes(input.id)) readPlanner(true);
   if(input.id==='goals') $('goalError').textContent='';
   if(input.id==='filter'){filter=input.value;listStarts.calc=listStarts.art=0;resultRows()}

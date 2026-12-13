@@ -15,8 +15,8 @@ const cli = (args) => execFileSync(process.env.PYTHON || 'python3',
 const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 assert.equal(scripts.length,2);
 const engine = new Function(scripts[0]+
-  '\nreturn {report,inventory,solveRange,forecast,buyFor,bestLoads,purchases,protein,steps,add,zero,dot,sum};')();
-const {report,inventory,solveRange,forecast,buyFor,bestLoads,purchases,protein,steps,add,zero,dot,sum}=engine;
+  '\nreturn {report,inventory,solveRange,parseShop,forecast,buyFor,bestLoads,purchases,protein,steps,add,zero,dot,sum};')();
+const {report,inventory,solveRange,parseShop,forecast,buyFor,bestLoads,purchases,protein,steps,add,zero,dot,sum}=engine;
 const spec='45:6,35:2,25:4,10:4,5:6,2.5:2';
 const rack=inventory(spec);
 const p={bar:45,start:125,goal:225,jump:5,days:[1,4],date:'2026-12-12',sets:3,reps:5,ready:4};
@@ -1330,4 +1330,144 @@ test('A saved purchase never limits the next range and invalid edits cannot over
   input(45,315,5);
   assert.equal(run('rangeResult.steps.length'),55);
   assert.equal(run('rangeResult.plateCount'),14);
+});
+
+function enterRange({get,run},min,max,step){
+  for(const [id,n] of Object.entries({rangeMin:min,rangeMax:max,rangeStep:step})) get(id).value=String(n);
+  run('readPlanner(false)');
+}
+function enterShop({get,run},lb,kg){
+  get('shopLb').value=lb;
+  get('shopKg').value=kg;
+  run('applyShop()');
+}
+
+test('Range Planner can exclude 15 lb, recalculate all 32 targets and restore the original catalog',()=>{
+  const page=ui('#range-planner');
+  const {run,click}=page;
+  enterRange(page,45,200,5);
+  const original=JSON.parse(run('JSON.stringify(plannerJSON())'));
+  assert.ok(original.sizes_lb.includes(15));
+  click('shop:lb:15');
+  const allowed=catalogSizes.lb.filter(n=>n!==15);
+  assert.deepEqual(normalized(run('shopSelection()')),{lb:allowed,kg:[]});
+  const plan=compareExports(page,['--range','45','200','--shop-lb',allowed.join(',')]);
+  assert.deepEqual(plan.sizes_lb,[25,10,5,2.5]);
+  assert.deepEqual(plan.counts,[4,4,2,2]);
+  assert.equal(plan.range.plate_count,12);
+  assert.equal(plan.range.plate_weight,155);
+  assert.equal(plan.range.steps.length,32);
+  plan.range.steps.forEach(({total,per_side},i)=>{
+    assert.equal(total,45+i*5);
+    assert.equal(45+2*dot(plan.sizes_lb,per_side),total);
+    assert.ok(per_side.every((n,j)=>2*n<=plan.counts[j]));
+  });
+  click('shop:lb:15');
+  assert.deepEqual(normalized(run('plannerJSON()')),original);
+  click('shop:kg:all');
+  assert.deepEqual(normalized(run('shopSelection().kg')),catalogSizes.kg);
+  click('shop:kg:clear');
+  click('shop:lb:clear');
+  assert.equal(run('rangeResult'),null);
+  click('resetShop');
+  assert.deepEqual(normalized(run('plannerJSON()')),original);
+  assert.equal(run('data.spec'),spec);
+});
+
+test('Custom plate lists accept real fractional sizes, sort and deduplicate, and reject bad entries',()=>{
+  assert.deepEqual(parseShop(' 5, 1 , 10, 5.00, .25, 7.5, 1 '),[10,7.5,5,1,.25]);
+  assert.deepEqual(parseShop('  '),[]);
+  assert.deepEqual(parseShop('500'),[500]);
+  const tooMany=Array.from({length:25},(_,i)=>i+1).join(',');
+  for(const invalid of ['0','-1','5,,10','10,','5kg','abc','0.1','500.25',tooMany]){
+    assert.throws(()=>parseShop(invalid),invalid);
+    rejectCli('--range','45','55','--shop-lb',invalid);
+  }
+  const page=ui('#range-planner');
+  enterRange(page,45,75,15);
+  enterShop(page,' 7.5, 7.50 ','');
+  const result=compareExports(page,['--range','45','75','--increment','15','--shop-lb','7.5,7.50']);
+  assert.deepEqual(result.sizes_lb,[7.5]);
+  assert.deepEqual(result.counts,[4]);
+  assert.deepEqual(result.range.steps.map(x=>x.per_side),[[0],[1],[2]]);
+  rejectCli('--shop-lb','5');
+  rejectCli('--results-unit','both');
+});
+
+test('Restricted shopping detects an impossible intermediate target without using the saved rack',()=>{
+  const shop={lb:[1,5,10],kg:[20]};
+  assert.throws(()=>solveRange(45,45,225,5,'lb',shop),/50 lb/);
+  rejectCli('--range','45','225','--shop-lb','1,5,10','--shop-kg','20');
+  assert.throws(()=>solveRange(45,45,55,5,'lb',{lb:[5],kg:[]}));
+  assert.throws(()=>solveRange(45,45,55,5,'lb',{lb:[],kg:[]}));
+  assert.throws(()=>solveRange(45,133.185,133.185,1,'lb',shop));
+  const page=ui('#range-planner');
+  enterShop(page,'1,5,10','20');
+  assert.equal(page.run('rangeResult'),null);
+  assert.match(page.get('content').innerHTML,/50 lb/);
+  assert.throws(()=>page.click('savePlannerRack'));
+  assert.equal(page.run('data.spec'),spec);
+});
+
+test('Mixed shoppers retain native plate markings while results and exports switch units',()=>{
+  const page=ui('#range-planner');
+  const {click,run}=page;
+  enterShop(page,'1,5,10','20');
+  enterRange(page,133.1849,153.1849,10);
+  const initial=run('JSON.stringify(rangeResult)');
+  const answer=JSON.parse(initial);
+  assert.deepEqual(answer.sizes,[20,5]);
+  assert.deepEqual(answer.units,['kg','lb']);
+  assert.deepEqual(answer.counts,[2,4]);
+  assert.equal(answer.plateCount,6);
+  const args=['--range','133.1849','153.1849','--increment','10','--shop-lb','1,5,10','--shop-kg','20'];
+  for(const unit of ['kg','both','lb']){
+    click('resultsUnit:'+unit);
+    assert.equal(run('JSON.stringify(rangeResult)'),initial);
+    assert.equal(run('displayUnit()'),'lb');
+    const report=compareExports(page,[...args,'--results-unit',unit]);
+    assert.deepEqual(report.sizes,['20kg','5lb']);
+    assert.deepEqual(report.counts,[2,4]);
+    const {range}=report;
+    assert.equal(range.unit,'lb');
+    assert.equal(range.steps.length,3);
+    assert.ok(run('result.text').startsWith(unit==='both'?'total_lb,total_kg,':'total_'+unit+','));
+    if(unit!=='lb'){
+      assert.equal(range.results_unit,unit);
+      assert.equal(precise(range.plate_weight_lb),precise(40/.45359237+20));
+      assert.equal(precise(range.plate_weight_kg),precise(40+20*.45359237));
+    }
+    range.steps.forEach((step,i)=>{
+      const lb=45+40/.45359237+i*10;
+      assert.deepEqual(step.per_side,[1,i]);
+      assert.equal(precise(step.total),precise(lb));
+      if(unit!=='lb'){
+        assert.equal(precise(step.total_lb),precise(lb));
+        assert.equal(precise(step.total_kg),precise(lb*.45359237));
+      }
+    });
+  }
+  click('savePlannerRack');
+  const saved=inventory(run('data.spec'));
+  assert.deepEqual(saved.plates.map(p=>[p.size,p.unit,p.count]),[[20,'kg',2],[5,'lb',4]]);
+  click('undoPlannerRack');
+  assert.equal(run('data.spec'),spec);
+});
+
+test('Metric targets support same-number lb and kg plates, and half-unit fractional pairs',()=>{
+  for(const [bar,low,high,step,size] of [[20,24.5359,34.5359,10,5],[0,.2268,.7268,.5,.25]]){
+    const page=rackPage('45:0',bar,'kg');
+    page.click('display:kg');
+    page.click('tab:planner');
+    enterShop(page,String(size),String(size));
+    enterRange(page,low,high,step);
+    page.click('resultsUnit:both');
+    const args=['--bar',bar+'kg','--unit','kg','--range',String(low),String(high),'--increment',String(step),
+      '--shop-lb',String(size),'--shop-kg',String(size),'--results-unit','both'];
+    const report=compareExports(page,args);
+    assert.deepEqual(report.sizes,[size+'kg',size+'lb']);
+    assert.deepEqual(report.counts,[2,2]);
+    assert.deepEqual(report.range.steps.map(x=>x.per_side),[[0,1],[1,1]]);
+    assert.equal(precise(report.range.steps[0].total_kg),precise(bar+2*size*.45359237));
+  }
 });

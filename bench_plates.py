@@ -167,14 +167,113 @@ RANGE_PLATES = {
 }
 
 
-def solve_range(unit, offsets):
+def shop_sizes(text, unit, parser):
+    """Return the pair weights in half-units, sorted from lightest to heaviest."""
+    if not text or not text.strip():
+        return []
+    sizes = set()
+    for token in text.split(","):
+        value = token.strip()
+        if re.fullmatch(r"[0-9]+(?:\.[0-9]*)?|\.[0-9]+", value):
+            try:
+                quarters = Fraction(value) * 4
+            except ValueError:
+                parser.error(f"Check the number of digits in --shop-{unit}.")
+            if quarters.denominator == 1 and 1 <= quarters <= 2000:
+                sizes.add(int(quarters))
+                continue
+        parser.error(f"Use comma-separated sizes from 0.25 to 500 in 0.25 steps for --shop-{unit}.")
+    if len(sizes) > 24:
+        parser.error(f"Use up to 24 different sizes for --shop-{unit}.")
+    return sorted(sizes)
+
+
+def min_pairs(sizes, high):
+    """Unbounded coin change. A size can be purchased as often as needed."""
+    best = [0] + [math.inf] * high
+    for size in sizes:
+        for n in range(size, high + 1):
+            best[n] = min(best[n], best[n - size] + 1)
+    return best
+
+
+def range_offsets(bar, targets, unit, sizes, parser):
+    """Resolve typed totals to exact half-pound and half-kilogram additions."""
+    other = "kg" if unit == "lb" else "lb"
+    scale = SCALES[unit]
+
+    def displayed(ticks):
+        return (ticks * 10000 + scale // 2) // scale
+
+    origin = displayed(bar)
+    if targets[0] < origin:
+        parser.error(f"Start at or above the empty bar ({numeric(origin / 10000)} {unit}).")
+    if not any(sizes.values()) and targets[-1] != origin:
+        parser.error("Choose at least one plate size for this range.")
+    if not sizes[other] and ((targets[0] - origin) % 5000 or
+                             (len(targets) > 1 and targets.step % 5000)):
+        parser.error(f"Use offsets from the bar and increments in multiples of 0.5 {unit}.")
+
+    # Allow for rounding the last printed target, keeping actual masses in ticks.
+    limit = (targets[-1] + 1) * scale // 10000 - bar
+    best = {u: min_pairs(sizes[u], limit // (SCALES[u] // 2)) for u in SCALES}
+    # Each native half-unit adds exactly 5000 at four decimals. Index feasible
+    # additions in the other unit by remainder instead of checking every mix.
+    by_remainder = defaultdict(list)
+    for j, cost in enumerate(best[other]):
+        if cost != math.inf:
+            base = displayed(bar + j * (SCALES[other] // 2))
+            by_remainder[base % 5000].append((base, j))
+
+    offsets = []
+    for target in targets:
+        match = None
+        for base, j in by_remainder[target % 5000]:
+            if base > target:
+                break
+            i = (target - base) // 5000
+            if best[unit][i] == math.inf:
+                continue
+            if match is not None:
+                parser.error(f"Several mixed loads round to {target / 10000} {unit}. "
+                             "Choose fewer plate sizes or use the other target unit.")
+            match = {unit: i, other: j}
+            if j == 0:
+                break  # Prefer the native load to an alias caused by conversion.
+        if match is None:
+            amount = numeric(target / 10000)
+            parser.error(f"{amount} {unit} is unavailable with the selected sizes. "
+                         "Change the range or include another plate size.")
+        offsets.append(match)
+    return offsets, best
+
+
+def solve_range(unit, offsets, available, best, parser):
     """Choose pairs by count, then mass, then preference for heavier sizes."""
     # One bit per half-unit of load. A pair of 2.5s adds 5, shifting by 10.
     high = offsets[-1]
     if not high:
         return {}
-    sizes = [int(s * 4) for s in reversed(RANGE_PLATES[unit]) if 4*s <= high]
+    sizes = [s for s in available if s <= high]
     required = sum(1 << n for n in offsets)
+
+    def kit(vector):
+        return {size * SCALES[unit] // 4: 2 * n
+                for size, n in zip(reversed(sizes), vector) if n}
+
+    # Try the optimal loading of the heaviest target first. If it covers
+    # everything, no smaller or lighter kit can possibly do better.
+    remaining, reachable = high, 1
+    candidate = [0] * len(sizes)
+    while remaining:
+        for i, size in enumerate(reversed(sizes)):
+            if size <= remaining and best[remaining - size] + 1 == best[remaining]:
+                candidate[i] += 1
+                remaining -= size
+                reachable |= reachable << size
+                break
+    if (required & ~reachable) == 0:
+        return kit(candidate)
 
     def residues(bits, modulus):
         """Fold the set of sums into a bit for each remainder."""
@@ -189,9 +288,13 @@ def solve_range(unit, offsets):
     counts = [0] * len(sizes)
     winner = None
     lightest = math.inf
+    visits = 0
 
     def search(start, left, total, reachable):
-        nonlocal winner, lightest
+        nonlocal winner, lightest, visits
+        visits += 1
+        if visits > 1_000_000:
+            parser.error("The purchase search is too large. Choose fewer sizes or a smaller range.")
         missing = required & ~reachable
         if not missing:
             # Counts start with the smallest size. Compare from the largest.
@@ -222,24 +325,31 @@ def solve_range(unit, offsets):
             counts[i] -= 1
 
     # Trying each pair budget in turn proves the first winning count minimal.
-    budget = max(math.ceil(high / sizes[-1]), (len(offsets) - 1).bit_length())
+    budget = max(max(best[n] for n in offsets), (len(offsets) - 1).bit_length())
     while winner is None:
+        if budget > 500:
+            parser.error("The search exceeds 500 pairs. Include larger sizes or lower the maximum.")
         search(0, budget, 0, 1)
         budget += 1
-    return {size * SCALES[unit] // 4: 2 * n
-            for size, n in zip(reversed(sizes), winner) if n}
+    return kit(winner)
 
 
 def range_recipes(plates, bar, high):
     """Keep the best recipe per total while adding each purchased pair once."""
     best = {bar: (0,) * len(plates)}
     for i, (size, count) in enumerate(plates.items()):
-        for _ in range(count // 2):
+        # Binary bundles still permit every pair count from zero to count/2.
+        # They avoid thousands of identical passes for a tiny-only catalog.
+        remaining, bundle = count // 2, 1
+        while remaining:
+            n = min(bundle, remaining)
+            remaining -= n
+            bundle *= 2
             for w, recipe in list(best.items()):
-                total = w + 2 * size
+                total = w + 2 * n * size
                 if total > high:
                     continue
-                new = recipe[:i] + (recipe[i] + 1,) + recipe[i+1:]
+                new = recipe[:i] + (recipe[i] + n,) + recipe[i+1:]
                 old = best.get(total)
                 if old is None or sum(new) < sum(old) or (sum(new) == sum(old) and new > old):
                     best[total] = new
@@ -558,7 +668,7 @@ def work_graph(path, report, unit, dark=False):
     save_chart(plt, fig, path, dark)
 
 
-def target_graph(path, bar, sizes, groups, targets, fmt, dark=False, title="Minimum plates for each lift"):
+def target_graph(path, bar, sizes, groups, targets, fmt, dark=False, title="Minimum plates for each lift", display=None):
     """Draw the two sleeves of the bar for the minimum setup of each target."""
     plt = plotting()
     from matplotlib.patches import FancyBboxPatch, Rectangle
@@ -579,7 +689,8 @@ def target_graph(path, bar, sizes, groups, targets, fmt, dark=False, title="Mini
         side = [size for size, n in zip(sizes, v) for _ in range(n)]
         ax.set(xlim=(-half_width, half_width), ylim=(-.66, 1))
         ax.axis("off")
-        ax.text(0,.99, f"{fmt.show(weight)} {fmt.unit}", transform=ax.transAxes, va="top", fontsize=15, weight="bold", color=ink)
+        total = display(weight) if display else f"{fmt.show(weight)} {fmt.unit}"
+        ax.text(0,.99, total, transform=ax.transAxes, va="top", fontsize=15, weight="bold", color=ink)
         ax.text(1,.99, f"{2*len(side)} plates total  /  {len(side)} per side", transform=ax.transAxes, ha="right", va="top", fontsize=10, color=dim)
         ax.add_patch(Rectangle((-half_width+.17,-.115), 2*half_width-.34,.12, color="#b7c5ca", linewidth=0))
         for sign in (-1, 1):
@@ -776,62 +887,94 @@ def plan_range(args, parser, fmt):
             parser.error(str(exc))
         if unit != fmt.unit or mass * 10000 % fmt.scale or mass > 2**53 - 1:
             parser.error(f"Enter range values in {fmt.unit} with up to four decimal places.")
-        return mass
+        return int(mass * 10000 // fmt.scale)
 
     low, high = map(value, args.range)
-    step = fmt.step if args.increment is None else value(args.increment)
+    step = fmt.step * 10000 // fmt.scale if args.increment is None else value(args.increment)
     if high < low or step <= 0:
         parser.error("The maximum must be at least the minimum and the increment must be positive.")
     if (high - low) % step:
         parser.error("Choose an increment that lands exactly on the maximum.")
-    if high > 2000 * fmt.scale:
+    if high > 2000 * 10000:
         parser.error(f"Use a maximum of 2000 {fmt.unit}.")
-    # The bar may be displayed with four decimal places after conversion.
-    # Align inputs to that displayed origin, then use its exact mass for loads.
-    origin = parse_mass(fmt.show(args.bar), fmt.unit, quarter=False)[0]
-    half = fmt.scale // 2
-    if low < origin:
-        parser.error(f"Start at or above the empty bar ({fmt.show(args.bar)} {fmt.unit}).")
-    if (low - origin) % half or (high > low and step % half):
-        parser.error(f"Use offsets from the bar and increments in multiples of 0.5 {fmt.unit}.")
-    offsets = range((low - origin) // half, (high - origin) // half + 1, max(1, step // half))
-    plates = solve_range(fmt.unit, offsets)
-    fmt.labels = {size: native_label(size, fmt.unit) for size in plates}
-    weights = [args.bar + n * half for n in offsets]
-    best = range_recipes(plates, args.bar, weights[-1])
-    steps = {w: best[w] for w in weights}
+    targets = range(low, high + 1, step)
+    if len(targets) > 4001:
+        parser.error("Use at most 4001 targets. Choose a larger increment or a smaller range.")
+    if args.shop_lb is None and args.shop_kg is None:
+        sizes = {"lb": [], "kg": []}
+        sizes[fmt.unit] = [int(s * 4) for s in reversed(RANGE_PLATES[fmt.unit])]
+    else:
+        sizes = {"lb": shop_sizes(args.shop_lb, "lb", parser), "kg": shop_sizes(args.shop_kg, "kg", parser)}
+    offsets, best = range_offsets(args.bar, targets, fmt.unit, sizes, parser)
+
+    # Each target now specifies a unique pair of lb and kg additions. A
+    # purchase must cover both lists. Solve separately to avoid multiplying
+    # the state spaces, then merge by physical mass rather than face value.
+    purchased, columns = {}, {}
+    for unit, scale in SCALES.items():
+        half = scale // 2
+        needs = sorted({row[unit] for row in offsets})
+        kit = solve_range(unit, needs, sizes[unit], best[unit], parser)
+        recipes = range_recipes(kit, 0, needs[-1] * half)
+        for i, size in enumerate(kit):
+            fmt.labels[size] = native_label(size, unit)
+            columns[size] = [recipes[row[unit] * half][i] for row in offsets]
+        purchased.update(kit)
+    plates = dict(sorted(purchased.items(), reverse=True))
+    fmt.tagged = fmt.tagged or any(label.endswith("kg") for label in fmt.labels.values())
+    steps = {}
+    for i, row in enumerate(offsets):
+        weight = args.bar + sum(n * (SCALES[u] // 2) for u, n in row.items())
+        v = tuple(columns[size][i] for size in plates)
+        if (args.bar + 2 * sum(s * n for s, n in zip(plates, v)) != weight or
+                any(2 * n > count for n, count in zip(v, plates.values()))):
+            parser.error("Could not verify every target.")
+        steps[weight] = v
+    weights = list(steps)
     counts = list(plates.values())
     mass = sum(size * count for size, count in plates.items())
     shown = text_page(weights, args, parser)
+    view = args.results_unit or fmt.unit
+    results = ("lb", "kg") if view == "both" else (view,)
+
+    def display(ticks):
+        return " / ".join(f"{ticks / SCALES[u]:.4f}".rstrip("0").rstrip(".") + " " + u for u in results)
+
     if args.json:
         report = json_report(args.bar, plates, fmt)
-        report["range"] = {
-            "min": float(low / fmt.scale), "max": float(high / fmt.scale),
-            "increment": float(step / fmt.scale), "unit": fmt.unit, "counts": counts,
-            "plate_count": sum(counts), "plate_weight": mass / fmt.scale,
+        plan = report["range"] = {
+            "min": low / 10000, "max": high / 10000, "increment": step / 10000,
+            "unit": fmt.unit, "counts": counts, "plate_count": sum(counts), "plate_weight": mass / fmt.scale,
             "steps": [{"total": w / fmt.scale, "per_side": v} for w, v in steps.items()]}
+        if view != fmt.unit:
+            plan["results_unit"] = view
+            for unit, scale in SCALES.items():
+                plan["plate_weight_" + unit] = mass / scale
+                for row, w in zip(plan["steps"], weights):
+                    row["total_" + unit] = w / scale
         emit_json(args.json, report)
     if args.json != Path("-"):
-        print(f"{sum(counts)} plates minimum ({fmt.show(mass)} {fmt.unit} of plates). "
-              f"Verified all {len(weights)} targets.")
-        print("Both sides combined: " + (fmt.describe(plates, counts) if any(counts) else "No plates"))
+        print(f"{sum(counts)} plates minimum ({display(mass)} of plates). Verified all {len(weights)} targets.")
+        # Make the physical plate unit explicit when totals are converted.
+        suffix = " (lb)" if not fmt.tagged and view != "lb" else ""
+        print(f"Both sides combined{suffix}: " + (fmt.describe(plates, counts) if any(counts) else "No plates"))
         for w in shown:
-            print(f"{fmt.show(w)} {fmt.unit} | each side: {fmt.describe(plates, steps[w])}")
+            print(f"{display(w)} | each side{suffix}: {fmt.describe(plates, steps[w])}")
     if args.csv:
         with args.csv.open("w", newline="", encoding="utf-8") as output:
             writer = csv.writer(output)
-            writer.writerow([f"total_{fmt.unit}", "plates_loaded", fmt.key("per_side"), *fmt.columns(plates)])
+            writer.writerow([*("total_" + u for u in results), "plates_loaded", fmt.key("per_side"), *fmt.columns(plates)])
             for w, v in steps.items():
-                writer.writerow([numeric(w / fmt.scale), 2 * sum(v), fmt.describe(plates, v), *v])
+                writer.writerow([*(numeric(w / SCALES[u]) for u in results), 2 * sum(v), fmt.describe(plates, v), *v])
     if args.graph or args.report:
         recipes = {w: [v] for w, v in steps.items()}
         title = "Range Planner - loads with the recommended set"
         if args.graph:
-            target_graph(args.graph, args.bar, plates, recipes, weights, fmt, args.dark, title)
+            target_graph(args.graph, args.bar, plates, recipes, weights, fmt, args.dark, title, display)
         else:
             for i in range(0, len(weights), 12):
                 path = args.report / f"range-{1 + i // 12:03}.png"
-                target_graph(path, args.bar, plates, recipes, weights[i:i+12], fmt, args.dark, title)
+                target_graph(path, args.bar, plates, recipes, weights[i:i+12], fmt, args.dark, title, display)
 
 
 def set_report_paths(args, parser):
@@ -1102,6 +1245,7 @@ def build_parser():
   python3 bench_plates.py --max --all --plates "45:6,35:2,25:4,10:4,5:6,2.5:2"
   python3 bench_plates.py --plan --max --report full-range
   python3 bench_plates.py --range 45 225
+  python3 bench_plates.py --range 133.1849 153.1849 --increment 10 --shop-lb 1,5,10 --shop-kg 20 --results-unit both
   python3 bench_plates.py --unit kg --range 20 100
   python3 bench_plates.py --range 125 225 --increment 10 --json -
   python3 bench_plates.py --warmup 225 --json -
@@ -1150,6 +1294,12 @@ https://github.com/bhbmaster/bench-plate-calculator
     combos.add_argument("--all", action="store_true", help="List all setups or all tied minimum sets.")
     combos.add_argument("--increment", metavar="STEP",
                         help="Step for --range in the selected unit (default 5 lb or 2.5 kg).")
+    for unit, example in (("lb", "1,5,10"), ("kg", "20")):
+        combos.add_argument(f"--shop-{unit}", metavar="SIZE,...",
+                            help=f"Plate sizes in {unit} for --range, e.g. {example}. "
+                                 "Use either or both lists to replace the default catalog.")
+    combos.add_argument("--results-unit", choices=("lb", "kg", "both"),
+                        help="Display --range totals in these units without changing targets or plate markings.")
     work = parser.add_argument_group("Work on the load (--work)")
     work.add_argument("--exercise", choices=BASE_RISE, metavar="LIFT",
                       help=f"Estimate vertical rise for a lift (default bench press). Choose from {', '.join(BASE_RISE)}.")
@@ -1212,8 +1362,9 @@ def main():
         parser.error("--page above 1 requires a numeric --page-size.")
     if args.work is not None and args.page_size is not None:
         parser.error("Use pagination for weights, purchase goals, warm-up steps or dumbbells.")
-    if args.increment is not None and not args.range:
-        parser.error("--increment requires --range MIN MAX.")
+    for flag in ("increment", "shop_lb", "shop_kg", "results_unit"):
+        if getattr(args, flag) is not None and not args.range:
+            parser.error(f"--{flag.replace('_', '-')} requires --range MIN MAX.")
     if args.work is not None or args.warmup is not None or args.dumbbell or args.range:
         if args.targets or args.max_range or args.all or args.overview:
             parser.error("Positional targets, --max, --all and --overview apply only to load and plan modes.")

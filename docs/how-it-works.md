@@ -15,7 +15,7 @@ For example, two pairs of 45s make a 225 lb lift with a 45 lb bar, but they leav
 
 ### Range Planner
 
-[Range Planner](app.md#range-planner) and `--range` build a new rack from the [plate catalog](app.md#plate-catalog). You can buy repeated pairs of each size. Suppose you want every 5 lb step from 45 through 60 with a 45 lb bar.
+[Range Planner](app.md#range-planner) and `--range` build a new rack from the [sizes you select](app.md#choose-plate-sizes). You can buy repeated pairs of each size. Suppose you want every 5 lb step from 45 through 60 with a 45 lb bar.
 
 | Target | Plates on each side |
 |---|---|
@@ -33,6 +33,10 @@ The planner repeats that reasoning for larger ranges.
 3. **Update the reachable totals.** Start with 0. For each new pair, keep every old sum and also add the pair's weight to each old sum. A pair of 2.5s gives `{0, 5}`. A pair of 5s then gives `{0, 5, 10, 15}`. This is bounded subset sum. Each checked sum can be stored as a single bit.
 4. **Skip impossible purchases.** If you still need a 5 lb addition and every remaining pair weighs at least 10 lb, larger pairs cannot fill that gap. Also skip branches where even the heaviest remaining pairs could not reach the maximum.
 5. **Rank and verify.** The first pair count that covers every target is the minimum. Among purchases of that size, choose the lowest total mass. Further ties prefer more of the heaviest size, then the next heaviest. For the winning rack, a second pass records the fewest pairs needed to load each target. Each physical pair is available at most once per lift and reusable for the next lift.
+
+**How mixed targets work.** For each unit, the planner first works out which additions are possible using as many pairs as needed. It then finds how much of each target comes from lb plates and how much comes from kg plates. For example, [143.1849 lb on a 45 lb bar](mixed-units.md#shopping-for-a-mixed-rack) needs 40 kg and 10 lb of plates with the example sizes. A matching pair always has two identical markings.
+
+Each split must match the target at four decimal places. The planner prefers a match using just the target unit. If several mixed splits remain ambiguous, narrow the size lists or change the target unit. Once the splits are known, the planner finds the smallest purchase for each unit and combines the results. Switching the result display only converts the totals.
 
 ## How the loading calculation works
 

@@ -15,7 +15,7 @@ Platewise follows your device's light or dark theme by default. Use the toggle i
 | Calculator / All combinations | Filter by totals such as `225, 300`. Switch between all recipes, tied minimums and diagrams. Change the page size or show **All**. Print the filtered list or export the entire rack as CSV or JSON. |
 | All Combos / All combinations | **Use full range** starts checked. Expand any reachable total or select a chart bar to see every setup. Tap a setup to see it on the barbell. Uncheck the box to set an upper limit. CSV and JSON follow the displayed range. |
 | All Combos / Minimum set | See the fewest plates to own for every 5 lb or 2.5 kg step from the bare bar. Uncheck **Use full range** to compare goals such as `225, 300` in lb. Select any tied set to update its loading guide and CSV. My rack sets purchase limits for this mode. |
-| [Range Planner](#range-planner) | Build a new rack from the plate catalog. Choose your first weight, last weight and increment. Check each setup and optionally save the plates to My rack. |
+| [Range Planner](#range-planner) | Choose which lb and kg sizes you can buy. Find the smallest set covering your range, check each setup and optionally save it to My rack. |
 | Warm-up | Pick a target you can load. Follow the [plate changes](warmup-and-energy.md#warm-up-loading-guide) on each side from the bare bar to that weight. |
 | Dumbbells | Choose a selector model or [Spinlock](dumbbells.md#spinlock-dumbbells). Select a weight to see its dial, block setting or plates per end. View weights per hand, matched pairs where available and gaps between loads. |
 | Energy | Enter the total load, vertical rise, reps and sets. Compare [work for two loads](warmup-and-energy.md#energy-and-volume) and browse [energy equivalents](warmup-and-energy.md#energy-equivalents) for one rep, one set or the whole exercise. Optionally estimate calories for the whole session. |
@@ -28,12 +28,23 @@ A rack can have gaps. For example, a 45 lb bar with four 45 lb plates reaches 45
 
 ### Range Planner
 
-[Range Planner](https://platewise.energetickangaroo16.chatgpt.site/#range-planner) answers "Which plates should I buy to cover these weights?" It designs a complete rack from the [plate catalog](#plate-catalog). You can start with no plates or a small rack that cannot reach your goal. Changing **My rack** leaves the recommendation unchanged.
+[Range Planner](https://platewise.energetickangaroo16.chatgpt.site/#range-planner) answers "Which plates should I buy to cover these weights?" It designs a complete rack from the sizes you select. You can start with an empty rack. Changing **My rack** leaves the recommendation unchanged.
 
-1. Set the empty bar weight and unit. Choose **lb** or **kg** under **Totals** to select the unit for your targets and new plates.
+1. Set the empty bar weight and unit. Choose **lb** or **kg** for the target weights.
 2. Enter the lowest and highest totals, including the bar, and the increment. The default increment is 5 lb or 2.5 kg. Both endpoints must be on the same sequence. For example, 45 to 55 by 5 checks 45, 50 and 55. A maximum of 57 would leave a partial step.
-3. Read the shopping list as **both sides combined**. In the loading guide, put the listed plates on **each side** and reuse them between lifts.
-4. Choose **Save as Rack** to replace the shared inventory across the barbell tabs. **Undo rack change** reverses the last change while available. **Reset to Default Rack** restores the original example inventory. Use **Back up data** first if you want to keep a separate copy of a custom rack.
+3. Choose the [sizes you can buy](#choose-plate-sizes), then select **Calculate minimum plates**. The shopping list counts **both sides combined**. The loading guide lists what goes on **each side** at each weight.
+4. Switch **Results in** between **lb**, **kg** and **Both** to change how totals appear. The targets, purchase and markings on the plates stay the same.
+5. Choose **Save as Rack** to replace the shared inventory across the barbell tabs. **Undo rack change** reverses the last change while available. **Reset to Default Rack** restores the original example inventory. Use **Back up data** first if you want to keep a separate copy of a custom rack.
+
+#### Choose plate sizes
+
+The planner starts with the [catalog](#plate-catalog) for the target unit. Tap a size to include or exclude it. **All** and **Clear** apply to one unit at a time. **Reset sizes** restores the starting selection. Your browser remembers the sizes and result display separately for lb and kg targets. Changing these settings leaves My rack alone.
+
+For a short list, open **Enter sizes manually**. Enter the weight of one plate per size, such as `1,5,10` in lb and `20` in kg. Leave a box blank to exclude that unit. Choose **Apply lists** to replace the selection. Each list accepts up to 24 different sizes from 0.25 to 500 in multiples of 0.25. Repeated entries count as one size. The planner determines how many pairs to buy.
+
+**No 15 lb plates available?** Start with the lb catalog, deselect **15** and plan 45 to 200 lb by 5 with a 45 lb bar. Buy four 25s, four 10s, two 5s and two 2.5s. The 12 plates weigh 155 lb and cover all 32 targets.
+
+#### Loading examples
 
 **Example in pounds.** With a 45 lb bar, 45 to 225 lb by 5 gives `(225 - 45) / 5 + 1 = 37` targets. The smallest purchase is **12 plates** weighing 185 lb altogether.
 
@@ -49,14 +60,14 @@ For a minimum above the bar, only the requested totals matter. From 135 to 225 l
 
 #### Plate catalog
 
-Each size is the weight of **one plate**. The planner may buy multiple pairs of any listed size. It picks the fewest plates, then the lightest purchase. If those tie, it prefers more of the heaviest size, then the next heaviest. Prices and local stock are outside the calculation.
+Each size is the weight of **one plate**. The planner may buy multiple pairs of any selected size. It picks the fewest plates, then the lightest purchase. If those tie, it prefers more of the heaviest size, then the next heaviest. Prices and local stock are outside the calculation.
 
 | Unit | Sizes available for a new rack | Manufacturer references |
 |---|---|---|
 | lb | 100, 55, 45, 35, 25, 15, 10, 5, 2.5, 1.25, 1, 0.75, 0.5, 0.25 | Rogue [Olympic](https://www.roguefitness.com/rogue-olympic-plates), [Echo](https://www.roguefitness.com/rogue-echo-bumper-plates-with-white-text), [competition](https://www.roguefitness.com/rogue-competition-plates) and [fractional plates](https://www.roguefitness.com/rogue-lb-fractional-plates) |
 | kg | 50, 25, 20, 15, 10, 5, 2.5, 2, 1.5, 1.25, 1, 0.5, 0.25 | Rogue [calibrated steel](https://www.roguefitness.com/rogue-calibrated-kg-steel-plates) and [change plates](https://www.roguefitness.com/rogue-kg-change-plates) |
 
-The smallest pair adds 0.5 lb or 0.5 kg. Each target must be the displayed bar weight plus a whole number of these half-unit steps, up to a total of 2,000 in the chosen unit. See [mixed-unit examples](mixed-units.md), [how the search works](how-it-works.md#range-planner) and [terminal commands](cli.md#range-planner).
+The planner checks up to 4,001 targets, with a maximum total of 2,000 in the target unit. A pair adds twice its marked weight. If a target is missing, allow another size or change the range. For a search that is too large, try fewer sizes, larger plates or a shorter range. See [mixed-unit examples](mixed-units.md#shopping-for-a-mixed-rack), [how the search works](how-it-works.md#range-planner) and [terminal commands](cli.md#range-planner).
 
 ### Browsing long lists
 
@@ -119,4 +130,4 @@ Browser storage for local files can vary. Make a backup before moving or replaci
 
 For a stable local address, you can serve the directory with `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000/). Reuse the same address and port.
 
-The browser accepts up to 14 distinct sizes, 100 plates per size, 10,000 lb of plates and 50,000 balanced setups. Training blocks support up to 200 jumps and 2,000 visits before the goal. The Training plan purchase search stops after 350,000 branches or 100 additional plates and reports the limit instead of claiming an unverified minimum.
+**My rack** accepts up to 14 distinct sizes, 100 plates per size, 10,000 lb of plates and 50,000 balanced setups. Training blocks support up to 200 jumps and 2,000 visits before the goal. The Training plan purchase search stops after 350,000 branches or 100 additional plates and reports the limit instead of claiming an unverified minimum.

@@ -41,7 +41,7 @@ python3 bench_plates.py --warmup 225
 python3 bench_plates.py --work 125 --compare 225
 ```
 
-The default bar weighs 45 lb. Range Planner uses a 20 kg bar when you choose `--unit kg`. These example counts apply to inventory-based modes. Range Planner uses a separate [plate catalog](app.md#plate-catalog).
+The default bar weighs 45 lb. Range Planner uses a 20 kg bar when you choose `--unit kg`. These example counts apply to inventory-based modes. Range Planner uses a separate [plate catalog](app.md#plate-catalog) or your own [shopping lists](#range-planner).
 
 | Plate (lb) | 45 | 35 | 25 | 10 | 5 | 2.5 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -112,7 +112,7 @@ A dash after `--json` suppresses normal text for piping. Plate count vectors fol
 | Purchase | `plans[].kits[].counts` counts the whole set. `through_lb` gives its continuous coverage. |
 | Range Planner | Only purchased sizes appear. Top-level `counts` and `range.counts` both give the recommended quantities for both sides. `range.plate_count` and `range.plate_weight` give the number and combined weight of the plates in `range.unit`. Each entry in `range.steps` has a `total` and one `per_side` setup. |
 | Warm-up | `target_lb` is the final load. Each `warmup` row includes the nominal `percent`, actual `total_lb` and one `per_side` count vector. `remove_lb` and `add_lb` list individual plate weights in the order to move them on each side. |
-| Barbell modes with kg | Any kg bar, kg plate size or kg output uses `unit` for results and preserves the original markings in `bar` and `sizes` (e.g. `"20kg"`). Numerical fields are `total`, `target`, `goal` and `through` as applicable. Warm-up `remove` and `add` list plate markings. |
+| Barbell modes with kg | Any kg bar, kg plate size or `--unit kg` uses `unit` and preserves the original markings in `bar` and `sizes` (e.g. `"20kg"`). Numerical fields are `total`, `target`, `goal` and `through` as applicable. Warm-up `remove` and `add` list plate markings. |
 | Selector dumbbells | `model`, `name`, `stage`, `unit` and `native_unit` identify the preset and units. Each `settings` row includes `selector`, `blocks`, `adders`, `per_hand` and `pair`. The `missing` list gives per-hand gaps in the output unit. NUOBELL uses `null` for stage, blocks and adders. |
 | Spinlock dumbbells | `handles` counts supplied handles. `handle` includes collars. `sizes` and `counts` describe the inventory for one dumbbell. Each `settings` row groups every `per_side` count vector for one `per_hand` load. The `pair` value is `null` for one handle. |
 | Energy | `work` and optional `comparison` contain `total_lb`, `travel_in`, `reps`, `sets`, `joules_per_rep`, `joules_per_set`, `joules_total`, `volume_lb` and `distance_m`. The CLI adds `total_kg` and `volume_kg` for kg output. Optional `session` contains `minutes`, `body_kg`, `mets` and `gross_kcal`. |
@@ -168,9 +168,17 @@ This example intentionally exits with status 2 and reports 225 lb as the nearest
 
 ### Range Planner
 
-Use `--range MIN MAX` to design a new rack from the [plate catalog](app.md#plate-catalog). Choose the catalog with `--unit lb` or `--unit kg`. The default bar and increment are 45 lb and 5 lb for pounds, or 20 kg and 2.5 kg for kilograms. Override them with `--bar` and `--increment`. Include the bar unit explicitly for custom bars, for example `--bar 15kg`.
+Use `--range MIN MAX` to design a new rack. Choose the target unit with `--unit lb` or `--unit kg`. The default bar and increment are 45 lb and 5 lb for pounds, or 20 kg and 2.5 kg for kilograms. Override them with `--bar` and `--increment`. Include the bar unit explicitly for custom bars, for example `--bar 15kg`.
 
-Both totals include the bar and can be as high as 2,000 in the chosen unit. The minimum can be above the bar. Enter the endpoints and increment in the selected unit with up to four decimal places. Each target must be a multiple of 0.5 above the displayed bar weight, and the positive increment must land exactly on the maximum.
+Both totals include the bar and can be as high as 2,000 in the target unit. The minimum can be above the bar. Enter the endpoints and increment with up to four decimal places. The positive increment must land exactly on the maximum. You can request up to 4,001 targets.
+
+| Option | Effect |
+|---|---|
+| `--shop-lb 1,5,10` | Consider 1, 5 and 10 lb plates. |
+| `--shop-kg 20` | Consider 20 kg plates. Provide both shopping options to mix units. |
+| `--results-unit both` | Show both totals. Use `lb` or `kg` for one unit. Targets and plate markings stay the same. |
+
+Omit both shopping options to use the [default catalog](app.md#plate-catalog) in the target unit. Specifying either option replaces the catalog with just the sizes you list. Use comma-separated numbers without unit suffixes. Each unit allows up to 24 distinct values from 0.25 to 500 in increments of 0.25. The planner can buy multiple pairs of each size.
 
 ```bash
 # Save a loading guide for all 37 targets.
@@ -181,9 +189,18 @@ python3 bench_plates.py --range 135 225 --increment 90
 
 # One pair each of 1.25 kg and 2.5 kg plates covers four targets.
 python3 bench_plates.py --unit kg --range 20 27.5
+
+# Exclude 15 lb plates. The range still has 32 loadable targets.
+python3 bench_plates.py --range 45 200 --shop-lb 100,55,45,35,25,10,5,2.5,1.25,1,0.75,0.5,0.25
+
+# Buy only from the two lists and show each verified load in both units.
+python3 bench_plates.py --range 133.1849 153.1849 --increment 10 \
+  --shop-lb 1,5,10 --shop-kg 20 --results-unit both
 ```
 
-The first example recommends **12 plates** weighing 185 lb. The shopping list counts both sides. The guide gives one setup **per side** for every target. The CSV includes one row per target and a column for each purchased size.
+The first example recommends **12 plates** weighing 185 lb. The shopping list counts both sides. The guide gives one setup **per side** for every target. The [mixed example](mixed-units.md#shopping-for-a-mixed-rack) needs two 20 kg plates and four 5 lb plates.
+
+The CSV starts with `total_lb`, `total_kg` or both columns. It includes one row per target and a column for each purchased size. In JSON, `range.unit` identifies the target unit for `range.plate_weight` and each step's `total`. When the result unit differs or you choose both, the report also includes `range.results_unit`, `range.plate_weight_lb`, `range.plate_weight_kg`, and `total_lb` and `total_kg` in each step.
 
 `--range` ignores `--plates`, so an old inventory argument cannot limit a new shopping list. Use `--plan` to compare goals within a specific inventory. See [how the planner ranks purchases](how-it-works.md#range-planner).
 

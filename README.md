@@ -6,7 +6,7 @@ Use the **single-file app** or **Python terminal calculator** to explore a barbe
 
 - **See every combination your rack can make.** Open [All Combos](https://platewise.energetickangaroo16.chatgpt.site/#combos), no goal needed. It lists every reachable barbell weight and every balanced way to load it. The example rack makes **104 weights from 45 to 560 lb, with 576 balanced setups**. Tap any setup to see it on the bar, or export the whole list as CSV or JSON.
 - **Load one lift.** Calculator gives the fewest plates for any total and saves a setup diagram.
-- **Buy a rack from scratch.** [Range Planner](https://platewise.energetickangaroo16.chatgpt.site/#range-planner) uses your bar, minimum, maximum and increment. It works even with an empty rack. A 45 lb bar needs 12 plates to cover all 37 totals from 45 to 225 lb in 5 lb steps.
+- **Buy a rack from scratch.** In [Range Planner](https://platewise.energetickangaroo16.chatgpt.site/#range-planner), choose the lb and kg sizes you can buy and enter your range and increment. With a 45 lb bar and the default lb sizes, 12 plates cover all 37 totals from 45 to 225 lb in 5 lb steps.
 - **Plan and train.** Follow a warm-up plate by plate, estimate the work of a lift and keep a training plan and log.
 - **Dumbbells too.** PowerBlock, NUOBELL and Spinlock kits, per hand or as a matched pair.
 - **Runs anywhere.** One offline HTML file, or `python3 bench_plates.py` with only the standard library.
@@ -52,9 +52,9 @@ The terminal does the same with `--max --all`, `--csv` and paging. See [Find eve
 
 ### Plan a purchase
 
-Four 45 lb plates and a 45 lb bar give you 225 lb, but how would you load 50 lb? [Range Planner](docs/app.md#range-planner) checks every requested weight and builds a shopping list from a [catalog of real lb or kg plates](docs/app.md#plate-catalog). You can save the result with **Save as Rack** or restore the original example plates with **Reset to Default Rack**.
+Four 45 lb plates and a 45 lb bar give you 225 lb, but how would you load 50 lb? [Range Planner](docs/app.md#range-planner) checks every requested weight. If your store has no 15 lb plates, tap **15** in the lb group to exclude them. You can also type comma-separated lists, [mix lb and kg plates](docs/mixed-units.md#shopping-for-a-mixed-rack) and show totals in either unit or both. **Save as Rack** replaces your inventory with the recommendation.
 
-In the terminal, `--range 45 225 --increment 5` designs a new rack. To compare goals using the sizes and quantities in your inventory, use `--plan 225 300`. See [Plan a purchase](docs/cli.md#plan-a-purchase) and [how the search works](docs/how-it-works.md).
+In the terminal, `--range 45 225 --increment 5` designs a new rack. Add `--shop-lb` or `--shop-kg` to choose sizes. To compare goals using the sizes and quantities in your inventory, use `--plan 225 300`. See [Plan a purchase](docs/cli.md#plan-a-purchase) and [how the search works](docs/how-it-works.md).
 
 ![Minimum number of plates needed to cover every 5 lb step](examples/minimum-purchase.png)
 
