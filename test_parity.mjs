@@ -317,10 +317,10 @@ test('work, comparison and session energy match the CLI in lb and kg',()=>{
     plain(JSON.parse(cli(['--work', ...args, '--json','-']))));
   const base=work(225);
   compare(base,'225');
-  assert.ok(Math.abs(base.work.joules_per_rep-457.58855756)<1e-7);
+  assert.ok(Math.abs(base.work.joules_per_rep-381.32379797)<1e-7);
   assert.equal(base.work.volume_lb,5400);
-  const extended=work(225,18,8,3,125,{minutes:30,body_kg:80,mets:3.5});
-  compare(extended,'225','--travel','18','--reps','8','--sets','3','--compare','125',
+  const extended=work(225,15,8,3,125,{minutes:30,body_kg:80,mets:3.5});
+  compare(extended,'225','--travel','15','--reps','8','--sets','3','--compare','125',
     '--session','30','--body-kg','80','--mets','3.5');
   assert.equal(extended.session.gross_kcal,140);
   assert.equal(extended.work.joules_total,base.work.joules_total);
@@ -373,7 +373,7 @@ test('dark links, guides and theme switching preserve form state and private dat
   const {get,run,click,listeners}=ui('#energy','?theme=dark');
   assert.equal(run('document.documentElement.dataset.theme'),'dark');
   assert.equal(get('themeBtn')['aria-label'],'Switch to light mode');
-  assert.match(get('workPanel').innerHTML,/457\.59 J/);
+  assert.match(get('workPanel').innerHTML,/381\.32 J/);
   const input=(id,value)=>listeners.input({target:{id,value}});
   input('sessionUnit','kg');input('sessionBody','80');
   click('theme');
@@ -574,7 +574,7 @@ test('metric energy exports keep body weight separate from the load unit',()=>{
   assert.equal(report.work.volume_kg,1440);
   assert.equal(report.comparison.volume_kg,960);
   assert.equal(precise(report.session.body_kg),precise(180*.45359237));
-  assert.equal(precise(report.work.joules_per_rep),precise(60*9.80665*.0254*18));
+  assert.equal(precise(report.work.joules_per_rep),precise(60*9.80665*.0254*15));
 });
 
 test('a metric plan keeps old pound logs intact and exports the original unit for each visit',()=>{
@@ -939,21 +939,28 @@ function workWithComparisons(...args){
 
 test('height estimates agree for all lifts, with measured rise taking priority',()=>{
   const {run,get}=ui('#energy'),estimate=run('estimateRise'),work=run('workReport');
-  const reference={bench:18,squat:22,deadlift:22,curl:16,
-    press:22,row:14,trap:20,front:22,hip:12,custom:18};
+  const reference={bench:15,squat:22,deadlift:21,curl:22,
+    press:24,row:14,trap:20,front:22,hip:14,custom:18};
+  // Floor pulls start at a 450 mm plate's radius, so only the lockout height scales.
+  const floor=225/25.4,scaled=(lift,base,h)=>['deadlift','trap'].includes(lift)?(base+floor)*h/70-floor:base*h/70;
   for(const [lift,base] of Object.entries(reference)){
     assert.equal(estimate(lift),base);
-    const rise=+(base*(183/2.54)/70).toFixed(4);
+    const rise=+scaled(lift,base,183/2.54).toFixed(4);
     assert.equal(estimate(lift,183/2.54),rise);
     const result=workWithComparisons('82.5','--exercise',lift,'--height-cm','183');
     assert.deepEqual(normalized(result.work),normalized(work(82.5,rise).work),lift);
   }
   assert.deepEqual(normalized(run('limbEstimates(70)')),{arm:23.24,leg:34.37});
+  // A shorter lifter keeps the same bar start on the floor, so floor pulls shrink more than proportionally.
+  assert.equal(estimate('deadlift',60),+((21+225/25.4)*60/70-225/25.4).toFixed(4));
+  assert.ok(estimate('deadlift',60)<21*60/70 && estimate('deadlift',80)>21*80/70);
+  for(const [lift,h] of [['deadlift',60],['trap',80],['curl',65],['press',74]])
+    assert.equal(workWithComparisons('100','--exercise',lift,'--height-in',String(h)).work.travel_in,estimate(lift,h),lift);
   // Rounding cm to six decimal inches first would change the last digit of the rise.
   get('heightUnit').value='cm';
   get('profileHeight').value='193.6';
   const converted=estimate('bench',run('profileHeight()'));
-  assert.equal(converted,19.5996);
+  assert.equal(converted,16.333);
   assert.equal(workWithComparisons('225','--height-cm','193.6').work.travel_in,converted);
   const measured=workWithComparisons('60','--exercise','row','--height-in','75','--travel','11.25');
   assert.equal(measured.work.travel_in,11.25);
@@ -1030,8 +1037,8 @@ test('bench press exports compare estimated and measured rises with the terminal
     listeners.submit({target:{id:'energyProfile'},preventDefault(){}});
     assert.equal(run('data.profile.heightIn'),72);
   }
-  for(const rise of [18.5143,21.5,15.25]){
-    const measured=rise!==18.5143;
+  for(const rise of [15.4286,21.5,15.25]){
+    const measured=rise!==15.4286;
     profile(measured?String(rise):'');
     assert.equal(run('motion()'),'bench');
     const opts=['100','--unit','kg','--compare','60','--height-in','72','--exercise','bench','--reps','6','--sets','4'];
@@ -1051,7 +1058,7 @@ test('bench press exports compare estimated and measured rises with the terminal
     assert.ok(!('equivalents' in JSON.parse(run('result.text'))));
   }
   profile('');
-  assert.equal(run('energyData().work.travel_in'),18.5143);
+  assert.equal(run('energyData().work.travel_in'),15.4286);
 });
 
 test('one bench press choice across lifts, previews, energy settings and terminal',async()=>{
@@ -1095,8 +1102,8 @@ test('old bench profiles keep one shared rise, archived measurements and unrelat
   assert.deepEqual(copy.profile.previousBenchRises,{bench:19,incline:21,decline:14});
   assert.ok(!('bench' in copy.profile));
   delete copy.profile.rises.bench;
-  assert.equal(ui('#energy','',copy).run('riseFor("bench")'),18.5143);
-  for(const [rises,expected] of [[{bench:17,decline:14},17],[{decline:14},14],[{},18.5143]]){
+  assert.equal(ui('#energy','',copy).run('riseFor("bench")'),15.4286);
+  for(const [rises,expected] of [[{bench:17,decline:14},17],[{decline:14},14],[{},15.4286]]){
     old.profile.rises=rises;
     assert.equal(ui('#energy','',old).run('riseFor("bench")'),expected);
   }

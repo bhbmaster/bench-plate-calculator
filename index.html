@@ -802,12 +802,17 @@ function forecast(p,history,today){
 }
 function protein(kg){return [1.4,1.6,2].map(n=>Math.round(kg*n))}
 
-// Starting examples at a 70 in reference height. Actual vertical travel
- // depends on grip, posture and range of motion. A measurement takes priority.
-const referenceRise={bench:18,squat:22,deadlift:22,curl:16,press:22,row:14,trap:20,front:22,hip:12,custom:18};
+// Rises at a 70 in reference height, from published bar displacement or,
+ // for curl, press and row, segment lengths. A measurement takes priority.
+ // Sources are listed beside BASE_RISE in bench_plates.py.
+const referenceRise={bench:15,squat:22,deadlift:21,curl:22,press:24,row:14,trap:20,front:22,hip:14,custom:18};
+// Floor pulls start at the radius of a 450 mm plate, so only lockout height scales.
+const floorStart=225/25.4,fromFloor=new Set(['deadlift','trap']);
 function estimateRise(movement,heightIn=70){
   check(Object.hasOwn(referenceRise,movement),'Choose an exercise.');
-  return +(referenceRise[movement]*number(heightIn,24,120,0)/70).toFixed(4);
+  const base=referenceRise[movement],h=number(heightIn,24,120,0);
+  const rise=fromFloor.has(movement)?(base+floorStart)*h/70-floorStart:base*h/70;
+  return +rise.toFixed(4);
 }
 function limbEstimates(heightIn){
   // Drillis & Contini segment ratios. Approximate joint distances only.
@@ -838,7 +843,7 @@ function positiveWork(lb,rise,reps,sets){
   return {joules_per_rep,joules_per_set,joules_total:joules_per_set*sets};
 }
 
-function workReport(total_lb,travel_in=18,reps=8,sets=3,compare=null,session=null){
+function workReport(total_lb,travel_in=referenceRise.bench,reps=8,sets=3,compare=null,session=null){
   travel_in=number(travel_in,0,200,0);
   check(travel_in>0,'Enter the vertical rise of the bar in inches.');
   reps=number(reps,1,1000,1);sets=number(sets,1,1000,1);
@@ -1083,7 +1088,7 @@ function heightPreview(heightIn,k){
   if(!(height>=24&&height<=120)) return 'Enter a height between 24 and 120 inches or its equivalent in cm.';
   const {arm,leg}=limbEstimates(height);
   const dist=n=>`${digits(n,1)} in (${digits(n*2.54,1)} cm)`;
-  return `<b>Estimated rise ${dist(estimateRise(k,height))}</b><br>${heightIn===null?'Using a 70 in example. ':''}Approx. shoulder to wrist ${dist(arm)} and hip to ankle ${dist(leg)}. Rise scales from ${referenceRise[k]} in at 70 in tall. Grip, posture and depth can change it.`;
+  return `<b>Estimated rise ${dist(estimateRise(k,height))}</b><br>${heightIn===null?'Using a 70 in example. ':''}Approx. shoulder to wrist ${dist(arm)} and hip to ankle ${dist(leg)}. Rise scales from ${referenceRise[k]} in at 70 in tall${fromFloor.has(k)?', counting from the bar\'s fixed starting height on the plates':''}. Grip, posture and depth can change it.`;
 }
 function profileHeight(){
   return $('profileHeight').value===''?null:+$('profileHeight').value/($('heightUnit').value==='cm'?2.54:1);

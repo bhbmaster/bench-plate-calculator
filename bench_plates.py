@@ -220,10 +220,22 @@ def lifting_work(weight, travel, reps, sets, unit):
     return result
 
 
-# Illustrative vertical rises in inches for a 70 in lifter. A measured
-# height difference of the bar takes precedence over this rough model.
-BASE_RISE = {"bench": 18, "squat": 22, "deadlift": 22,
-             "curl": 16, "press": 22, "row": 14, "trap": 20, "front": 22, "hip": 12, "custom": 18}
+# Vertical rises in inches for a 70 in (177.8 cm) lifter. A measured rise
+# takes precedence. Sources, scaled to 70 in where needed:
+#   bench 15: 35-43 cm concentric (PMC5400411, PMC6873133, PMC8295374)
+#   squat/front 22: 54 cm parallel back squat at 174 cm (Martinez-Cava 2019)
+#   deadlift 21: 50-55 cm conventional (PMC7918349, PMC5969032)
+#   trap 20: 50 cm hexagonal bar (PMC5969032)
+#   hip 14: 36 cm barbell hip thrust at 177 cm (PMC8006986)
+#   curl 22, press 24, row 14: Drillis-Contini segment lengths (curl from
+#   about 15 to 130 degrees of elbow flexion; press from the clavicle to
+#   lockout, near the 59 cm model in PMC12372072; row at a 45 degree torso)
+BASE_RISE = {"bench": 15, "squat": 22, "deadlift": 21,
+             "curl": 22, "press": 24, "row": 14, "trap": 20, "front": 22, "hip": 14, "custom": 18}
+# Floor pulls start with the bar at the radius of a 450 mm plate whatever
+# the lifter's height, so only the lockout height scales with stature.
+FLOOR_START = 225 / 25.4
+FROM_FLOOR = {"deadlift", "trap"}
 
 
 def height_inches(args):
@@ -233,7 +245,11 @@ def height_inches(args):
 
 
 def estimated_rise(exercise, height):
-    rise = BASE_RISE[exercise] * height / 70
+    base = BASE_RISE[exercise]
+    if exercise in FROM_FLOOR:
+        rise = (base + FLOOR_START) * height / 70 - FLOOR_START
+    else:
+        rise = base * height / 70
     # Match JavaScript's toFixed(4), including exact half-way cases.
     return numeric(float(Decimal.from_float(rise).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)))
 

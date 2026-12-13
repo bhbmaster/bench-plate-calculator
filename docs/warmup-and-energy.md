@@ -55,20 +55,20 @@ The first example raises each load a cumulative 10.973 m over 24 reps. The [grav
 
 ### Vertical rise by exercise
 
-Use a measured rise for the best estimate. If you leave it blank, Platewise starts with an example for the exercise and scales it using `reference rise * height in inches / 70`. This is a rough illustration. Two people of the same height can have different limb lengths, ranges of motion and lifting techniques.
+Use a measured rise for the best estimate. If you leave it blank, Platewise starts with a reference rise for a 70 in (177.8 cm) lifter and scales it with height as `reference rise * height in inches / 70`. Deadlifts and trap bar deadlifts start with the bar at the radius of a 450 mm plate (8.86 in) regardless of height, so only the lockout height scales: `(reference + 8.86) * height / 70 - 8.86`. These are averages. Two people of the same height can have different limb lengths, ranges of motion and lifting techniques.
 
-| Exercise | CLI `--exercise` | Reference rise at 70 in |
-|---|---|---:|
-| Bench press | `bench` (default) | 18 in |
-| Back squat | `squat` | 22 in |
-| Deadlift | `deadlift` | 22 in |
-| EZ-bar curl | `curl` | 16 in |
-| Overhead press | `press` | 22 in |
-| Barbell row | `row` | 14 in |
-| Trap bar deadlift | `trap` | 20 in |
-| Front squat | `front` | 22 in |
-| Hip thrust | `hip` | 12 in |
-| Custom lift | `custom` | 18 in |
+| Exercise | CLI `--exercise` | Reference rise at 70 in | Basis |
+|---|---|---:|---|
+| Bench press | `bench` (default) | 15 in | 35-43 cm measured ([1](https://pmc.ncbi.nlm.nih.gov/articles/PMC5400411), [2](https://pmc.ncbi.nlm.nih.gov/articles/PMC6873133), [3](https://pmc.ncbi.nlm.nih.gov/articles/PMC8295374)) |
+| Back squat | `squat` | 22 in | 54 cm to parallel at 174 cm ([Martinez-Cava 2019](https://www.fisiologiadelejercicio.com/wp-content/uploads/2019/11/2019_JSS_Mart%C3%ADnez-Cava_Velocity-and-power-load-relationships-in-half-parallel-and-full-SQ_compressed.pdf)) |
+| Deadlift | `deadlift` | 21 in | 50-55 cm measured ([1](https://pmc.ncbi.nlm.nih.gov/articles/PMC7918349), [2](https://pmc.ncbi.nlm.nih.gov/articles/PMC5969032)) |
+| EZ-bar curl | `curl` | 22 in | Forearm and grip radius, about 15 to 130 degrees of elbow flexion |
+| Overhead press | `press` | 24 in | Clavicle to lockout from segment lengths, near a 59 cm [model](https://pmc.ncbi.nlm.nih.gov/articles/PMC12372072) |
+| Barbell row | `row` | 14 in | Hanging arms to the abdomen with the torso at 45 degrees |
+| Trap bar deadlift | `trap` | 20 in | 50 cm measured ([source](https://pmc.ncbi.nlm.nih.gov/articles/PMC5969032)) |
+| Front squat | `front` | 22 in | Same depth as the back squat |
+| Hip thrust | `hip` | 14 in | 36 cm measured at 177 cm ([source](https://pmc.ncbi.nlm.nih.gov/articles/PMC8006986)) |
+| Custom lift | `custom` | 18 in | Placeholder. Enter your own rise |
 
 **Bench press** uses one calculation for every bench angle. Raising the same load the same vertical distance gives the same upward work per rep. The angle can [change which muscles work hardest](https://pubmed.ncbi.nlm.nih.gov/36026487/), and calories burned can vary. If your range of motion changes, enter your measured vertical rise.
 
